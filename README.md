@@ -64,43 +64,6 @@ The ordered-versus-unordered benchmark exposes the cost of preserving order. Sto
 
 Performance readouts include completed-step latency, worker-task intervals, optional GPU timestamps, explicit buffer estimates, and particle-step throughput. They do not represent OS CPU/GPU utilization, total RAM, or free VRAM. No telemetry is uploaded.
 
-## Source, saves, and local development
-
-Valid waterfall saves preserve their geometry. Older saves from removed demos restore their saved waterfall layout, or the default if none exists. Historical models and records remain source references. The legacy `serial-reference.html` play URL leads to the one current demo.
-
-Edit the root `index.html`, `assets/`, the modules in `lab/src/`, and `lab/index.html` / `lab/styles.css`. Language source metadata is in `metadata/`. Regenerate embedded copies and validate with:
-
-```sh
-python3 tools/build.py
-npm test
-python3 tools/check.py
-```
-
-Node and Python are development tools. The delivered static site needs no npm packages, application server, CDN scripts, API keys, or remote fonts. The root `index.html` is ready for branch/root GitHub Pages publication. [docs/VALIDATION.md](docs/VALIDATION.md) records executed checks and their limits; historical measurements do not establish current browser or device performance.
-
-For a local checkout outside the managed Sites environment, run `python3 serve.py` (Windows: `py -3 serve.py` or `start.bat`) and open `http://127.0.0.1:8000/`. The server binds only to loopback; stop with Ctrl+C or choose `--port 8001`. Managed Sites environments use their supported preview workflow. Retained browser test scripts from older multi-demo editions are historical tools, not runtime requirements.
-
-## GitHub Pages and exports
-
-Extract the complete ZIP into a repository named `magic-container`; `index.html` is at the ZIP root. Commit and push, then choose **Settings → Pages → Deploy from a branch → main → /(root)**. Keep `.nojekyll`. The deployment guide includes the Git commands. All local asset and source links are relative, so a project URL such as `/magic-container/` works.
-
-Create a fresh deployment ZIP with:
-
-```sh
-python3 tools/export-pages.py --output ../magic-container-github-pages.zip
-```
-
-The export includes editable sources and generated runtime files, checks the archive and local links, and omits Git history, hosting identity, captured screenshots and old execution logs.
-
-`lab/player.html` embeds the player and its workers. To create a single HTML containing the entire field guide, source collection, and player:
-
-```sh
-python3 tools/build.py
-python3 tools/standalone.py --output ../magic-container-complete.html
-```
-
-Browser support still determines available CPU/GPU paths. A secure origin enables access to supported features; it does not create a WebGPU adapter.
-
 ## Credit and license
 
 Based on the mechanism presented in Pezzza's Work, [The magic container](https://www.youtube.com/watch?v=L4xOCvELWlU). The author's [StableIndexVector](https://github.com/johnBuffer/StableIndexVector) includes dynamic growth and validity-aware handles. The 20 serial ports here are independent, fixed-capacity examples with reusable integer IDs; they are not full ports of that library. The original media is linked, not redistributed. Source lineage is in [docs/PROVENANCE.md](docs/PROVENANCE.md); technical references are in [docs/SOURCES.md](docs/SOURCES.md). Original project code and explanatory material are MIT-licensed; external works retain their own rights.
