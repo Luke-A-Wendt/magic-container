@@ -1,4 +1,4 @@
-# Magic Container
+# [Magic Container](https://luke-a-wendt.github.io/magic-container/)
 
 ## Version 1.5.3 — GPU first, adaptive storage
 
