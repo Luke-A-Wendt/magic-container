@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+
+<html lang="en">
+<head>
+<meta charset="utf-8"/><meta content="width=device-width,initial-scale=1" name="viewport"/>
+<meta content="dark" name="color-scheme"/><meta content="The Magic Container in motion: a large, changing population with interactive forces, automatic compute selection and live storage measurements." name="description"/>
+<title>Magic Container demo</title>
+<link href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 40 40%27%3E%3Crect width=%2740%27 height=%2740%27 rx=%278%27 fill=%27%23000000%27/%3E%3Ctext x=%276%27 y=%2731%27 font-size=%2738%27 fill=%27%23ffffff%27%3E%E2%89%8B%3C/text%3E%3C/svg%3E" rel="icon"/>
+<link href="styles.css" rel="stylesheet"/>
+</head>
+<body>
+<main>
+<noscript><p class="notice">JavaScript runs the interactive demo. The field guide and source files are available on the main page.</p></noscript>
+<section class="notice" hidden="" id="notice" role="status">
+<div id="notice-message"></div>
+<div class="recovery-actions"><button id="recover-cpu" type="button">Run CPU safely</button><button id="recover-auto" type="button">Retry Auto selection</button><button id="dismiss-notice" type="button">Dismiss</button></div>
+<details hidden="" id="notice-details"><summary>Technical details</summary><pre id="notice-log"></pre></details>
+</section>
+<div class="workspace">
+<div class="main-column">
+
+<section aria-label="Particle count and frame rate" class="metrics live-metrics-v3">
+<div class="metric population-metric" id="population-readout">
+<div class="readout-main"><div class="readout-number"><div class="readout-heading"><span>LIVE PARTICLES</span></div><div class="readout-value"><strong id="stat-live">—</strong><small id="stat-capacity">Preparing storage</small></div></div>
+<div class="readout-control"><label for="capacity">Maximum population</label><div class="number-apply inline-ceiling"><input aria-describedby="capacity-auto-note" aria-label="Maximum live particles" id="capacity" max="20000000" min="256" step="1" type="number" value="2000000"/><button id="apply-capacity" title="Use this number as a fixed population ceiling">Apply</button></div><label class="auto-capacity-control"><input checked="" id="auto-capacity" type="checkbox"/> Grow automatically</label></div></div>
+<p class="capacity-auto-note" id="capacity-auto-note">Storage grows with the available frame-time headroom.</p>
+<div class="readout-footer"><p id="population-progress">Finding the available headroom.</p><button class="quiet-link" id="jump-population" type="button">Population settings</button></div><p class="visually-hidden" id="population-limit-status" role="status">Preparing particle storage.</p>
+</div>
+<div class="metric fps-metric" id="fps-readout">
+<div class="readout-main"><div class="readout-number"><div class="readout-heading"><span>FRAME RATE</span></div><div class="readout-value"><strong id="stat-fps">—</strong><small id="stat-speed">Completed frames</small></div></div>
+<div class="readout-control fps-control"><label for="target-fps">Target frame rate</label><div class="auto-main inline-target"><button aria-pressed="true" id="auto-population">Auto ON</button><select aria-label="Target frame rate" id="target-fps"><option value="15">15 FPS</option><option selected="" value="30">30 FPS</option><option value="60">60 FPS</option></select></div></div></div>
+<p id="auto-status">Measuring frame time.</p>
+</div>
+</section><section aria-label="Interactive particle simulation" class="viewport-card">
+<div class="stage-title"><span><i class="live-dot"></i> <b id="stage-name">MAGIC CONTAINER DEMO</b> <em id="backend-badge">STARTING</em></span><span id="shape-count">Editable geometry</span></div>
+<div aria-label="Particle painting tools" class="editor-tools" hidden="" id="experiment-tools" role="toolbar"><button data-classic="" data-edit="inspect" hidden="">⌖ Follow ID</button>
+<button class="active" data-edit="pour" data-for="1">⇣ Pour sand</button><button data-edit="force" data-for="1">✦ Stir</button>
+<button data-edit="paint" data-for="2">＋ Paint stars</button><button data-edit="blob" data-for="2">◉ Stamp blob</button>
+<button data-edit="hole" data-for="2">◉ Black hole</button><button data-edit="move" data-for="2">↖︎ Move hole</button>
+<button data-edit="remove-hole" data-for="2">× Remove hole</button><button data-edit="particle-erase">⌫ Erase grains / stars</button>
+<button id="empty-scene">Clear particles</button>
+</div>
+<div aria-label="Particle interaction tools" class="field-dock">
+<div aria-label="Particle tools" class="field-tools" role="toolbar">
+<button data-field="attract" title="1 · Hold to pull particles inward"><b>⊕</b> Attract</button>
+<button data-field="repel" title="2 · Hold to push particles outward"><b>⊖</b> Repel</button>
+<button data-field="vacuum" title="3 · Pull inward; absorb particles in the center"><b>◉</b> Vacuum</button>
+<button data-field="fountain" title="4 · Create particles and launch them outward"><b>✦</b> Fountain</button>
+<button aria-controls="field-controls" aria-expanded="false" id="field-options" title="Strength, radius, and emission rate">Adjust</button>
+</div>
+<div class="field-controls" hidden="" id="field-controls">
+<label>Strength <output id="field-strength-out">1×</output><input id="field-strength" max="5" min="0.25" step="0.25" type="range" value="1"/></label>
+<label>Reach <output id="field-radius-out">180</output><input id="field-radius" max="500" min="40" step="10" type="range" value="180"/></label>
+<label>Particles / second<input id="field-rate" max="5000000" min="1" step="1" type="number" value="60000"/></label>
+</div>
+<p class="field-status" id="field-status" role="status">Hold a tool on the canvas. Keys 1–4 select it; Esc releases.</p>
+</div><div class="stage" id="stage">
+<canvas aria-label="Rendered particles" id="particles"></canvas>
+<canvas aria-describedby="field-status tool-hint" aria-label="Interactive particle canvas. Drag to use the selected tool; Space pauses the simulation." id="overlay" tabindex="0">Interactive Magic Container demo. Drag on the canvas to use the selected tool.</canvas>
+<div class="stage-guide" id="tool-hint">Drag an object to move it. Pick a tool to change the flow.</div>
+<div class="stage-corner"><span id="stage-engine">CPU / GPU</span><span id="stage-clock">t = 0.00 s</span></div>
+<div aria-live="polite" class="loading" id="loading" role="status"><span aria-hidden="true" class="spinner"></span><strong id="loading-text">Selecting compute</strong></div>
+</div>
+<div class="transport">
+<div><button class="transport-main" id="pause" title="Space to pause">Ⅱ Pause</button><button id="step" title="Advance one complete epoch">Step </button><button id="refill" title="Reinitialize particles; scene is preserved">↻ Refill</button><button id="undo" title="Undo scene edit (Ctrl / Cmd + Z)">↶ Undo</button><button id="player-fullscreen" title="Expand the demo">⛶︎ Fullscreen</button></div>
+<span class="fixed-step">BASE Δt <b id="fixed-dt">1 / 60 s</b></span>
+</div>
+</section>
+<details class="layout-tools" id="layout-tools"><summary>Edit layout <span>Sources, surfaces and paddles</span></summary>
+<div aria-label="Drawing tools" class="tools" role="toolbar">
+<button class="active" data-tool="move" title="Select and drag an object (V)"><span>↖︎</span> Move</button>
+<button data-tool="wall" title="Drag to draw a collision surface (W)"><span>╱</span> Wall</button>
+<button data-tool="source" title="Drag to draw a particle-emitting surface (S)"><span>⇣</span> Source</button>
+<button data-tool="drain" title="Drag to draw a particle-deleting surface (D)"><span>⋁</span> Drain</button>
+<button data-tool="circle" title="Drag from center to radius (C)"><span>○</span> Boulder</button>
+<button data-tool="rotor" title="Drag from pivot to paddle tip (R)"><span>⤨</span> Paddle</button>
+
+<button data-tool="erase" title="Click an object to remove it (E)"><span>×</span> Erase</button>
+</div>
+<section aria-label="Particle layouts" class="scene-strip" id="water-presets"><span>LAYOUTS</span><button class="active" data-scene="cascade">Cascade</button><button data-scene="rain">Rain</button><button data-scene="pinball">Pinball</button><button data-scene="blank">Empty layout</button></section>
+</details>
+<section aria-label="Demo resource summary" class="instrument-strip"><div><span>DRAWN</span><strong id="stat-drawn">—</strong><small id="stat-sampling"></small></div><div><span id="compute-label">SIMULATION</span><strong id="stat-compute">—</strong><small id="stat-render"></small></div><div><span>BUFFERS · EST.</span><strong id="stat-memory">—</strong><small id="stat-memory-note"></small></div><button id="show-performance" title="Open demo performance measurements" type="button">Performance </button></section>
+<section class="experiment-note" hidden="" id="experiment-note">
+<div><span id="experiment-kicker">THE GEOMETRY OF SOUND</span><h2 id="experiment-title">Stillness has a shape.</h2><p id="experiment-description"></p></div>
+<div class="equation-block"><code id="experiment-equation"></code><small id="experiment-caveat"></small></div>
+</section>
+<section class="pool-panel">
+<div class="section-label"><span>LIVE STORAGE</span><span id="epoch-label">EPOCH 0</span></div>
+<div aria-label="Active, free, and retired slots" class="pool-bar"><span id="bar-live"></span><span id="bar-free"></span><span id="bar-retired"></span></div>
+<div class="pool-numbers"><span><i class="legend live"></i><b id="pool-live">—</b> <span id="pool-layout-label">packed live slots</span></span><span><i class="legend free"></i><b id="pool-free">—</b> <span id="pool-free-label">reusable IDs</span></span><span><i class="legend born"></i><b id="pool-born">—</b> created / sampled step</span><span><i class="legend dead"></i><b id="pool-dead">—</b> removed / sampled step</span></div>
+<p id="pool-explanation">Each particle has an identity separate from its position in the dense array.</p>
+</section>
+</div>
+<details class="control-disclosure" id="demo-settings"><summary>Settings <span>Physics, compute, display and measurements</span></summary>
+<aside aria-label="Simulation settings" class="control-panel"><div aria-label="Simulation controls" class="panel-tabs" role="tablist"><button aria-selected="true" class="active" aria-controls="panel-scene" data-panel="scene" id="tab-scene" role="tab" tabindex="0">Physics</button><button aria-selected="false" aria-controls="panel-population" data-panel="population" id="tab-population" role="tab" tabindex="-1">Population</button><button aria-selected="false" aria-controls="panel-engine" data-panel="engine" id="tab-engine" role="tab" tabindex="-1">Compute</button><button aria-selected="false" aria-controls="panel-view" data-panel="view" id="tab-view" role="tab" tabindex="-1">Display</button><button aria-selected="false" aria-controls="panel-performance" data-panel="performance" id="tab-performance" role="tab" tabindex="-1">Performance</button></div><div aria-labelledby="tab-scene" class="settings-page" data-page="scene" id="panel-scene" role="tabpanel" tabindex="0"><section hidden="" id="classic-controls"><div class="section-label">GLOBAL NEIGHBORHOODS</div><p class="micro">All partitions use one immutable snapshot. GPU assists the arithmetic; CPU owns the Magic Container and builds the index.</p><div class="range-row"><label for="classic-turnover">Deletion + reinsertion</label><output id="classic-turnover-out">0% / s</output><input id="classic-turnover" max="50" min="0" type="range" value="0"/></div><label class="select-line" id="classic-budget-row">Tests / particle <select id="classic-budget"><option>64</option><option selected="">256</option><option>1024</option></select></label><label class="experiment-check"><input id="classic-grid" type="checkbox"/>Show grid (coarsened for visibility)</label><p class="micro" id="classic-work"></p><p class="micro" id="follow-info">Choose Follow ID, then a particle.</p></section><section class="experiment-controls" hidden="" id="chladni-controls">
+<div class="section-label"><span>VIBRATING PLATE</span><span class="tiny">NODAL SEEKING</span></div>
+<label class="select-line">Plate shape <select id="plate-shape"><option value="0">Square</option><option value="1">Disk</option></select></label>
+<label class="select-line">Mechanical edge support <select id="plate-boundary"><option value="supported">Simply supported</option><option value="clamped">Clamped rim · disk</option><option value="free">Free rim · disk</option></select></label>
+<div aria-live="polite" class="plate-mode-status"><strong id="plate-boundary-readout"></strong><code id="plate-frequency"></code><p class="micro" id="plate-length-note">Square and disk only. The square is simply supported; the disk offers supported, clamped, and free rims. Geometry and edge support determine the mode. <a href="#plate-physics">Model and validation </a></p></div>
+<p class="micro">Only validated shape/support pairs are offered. Square: simply supported on every edge. Disk: choose one of three rim supports. Rectangle, hexagon and ring are not offered. <a href="#plate-physics">Model and validation </a></p>
+<label class="experiment-check"><input checked="" id="edge-fall" type="checkbox"/> Grains may fall off · deletion and ID recycling</label>
+<label class="experiment-check"><input checked="" id="auto-pour" type="checkbox"/> Automatically pour up to active limit</label><button class="center-pour" id="center-pour" type="button">◎ Pour from center</button>
+<p class="micro">Click or hold to pour. Auto pouring uses the last pour location. Grain loss is a particle rule, not a free-edge boundary condition. A supported plate can still shed grains.</p>
+<div class="mode-pair"><label for="mode-n"><span id="mode-n-label">x-order n</span> <input id="mode-n" max="12" min="1" step="1" type="number" value="3"/></label><span>×</span><label for="mode-m"><span id="mode-m-label">y-order m</span> <input id="mode-m" max="12" min="1" step="1" type="number" value="5"/></label></div>
+<div aria-label="Standing-wave presets" class="mode-presets"><button class="active" data-plate="3,5">3 · 5</button><button data-plate="2,3">2 · 3</button><button data-plate="2,4">2 · 4</button><button data-plate="5,8">5 · 8</button><button data-plate="7,11">7 · 11</button></div>
+<div class="range-row" id="plate-mix-row"><label for="plate-mix">Degenerate square pair · β</label><output id="plate-mix-out">−45°</output><input id="plate-mix" max="90" min="-90" step="1" type="range" value="-45"/></div>
+<div class="range-row" hidden="" id="plate-rotation-row"><label for="plate-rotation">Disk pattern rotation · α</label><output id="plate-rotation-out">0°</output><input id="plate-rotation" max="360" min="0" step="1" type="range" value="0"/></div>
+<div class="range-row"><label for="vibration">Vibration strength</label><output id="vibration-out">1.00</output><input id="vibration" max="3" min="0" step="0.05" type="range" value="1"/></div>
+<div class="range-row"><label for="grain-jitter">Grain agitation</label><output id="grain-jitter-out">16</output><input id="grain-jitter" max="80" min="0" step="1" type="range" value="16"/></div>
+<label class="experiment-check"><input id="nodal-guide" type="checkbox"/> Show eigenmode nodal guide</label>
+<div class="scene-actions"><button id="scatter-sand">↻ Scatter sand</button><button aria-pressed="false" id="tour-modes">Tour modes</button></div>
+<p class="micro">Choose Stir and drag on the plate to scatter the grains. Change n or m while running to watch a new pattern form. The elastic mode is solved for the displayed support. Sand transport toward w = 0 is an approximate visualization, not individual grain contact mechanics. Vibration strength changes the transport rate, not the eigenfrequency.</p>
+</section><section class="experiment-controls" hidden="" id="galaxy-controls">
+<div class="section-label"><span>GALAXY ENCOUNTER</span><span class="tiny">RESTRICTED GRAVITY</span></div>
+<div class="encounter-presets"><button class="active" data-encounter="prograde">Tidal encounter</button><button data-encounter="flyby">Fast flyby</button><button data-encounter="headon">Head-on</button><button data-encounter="retrograde">Retrograde</button></div>
+<div class="range-row"><label for="mass-ratio">Mass ratio · B / A</label><output id="mass-ratio-out">1.00</output><input id="mass-ratio" max="2" min="0.25" step="0.05" type="range" value="1"/></div>
+<div class="range-row"><label for="encounter-speed">Approach speed · escape fraction</label><output id="encounter-speed-out">0.90</output><input id="encounter-speed" max="1.5" min="0.5" step="0.05" type="range" value="0.9"/></div>
+<div class="range-row"><label for="encounter-impact">Tangential approach fraction</label><output id="encounter-impact-out">0.38</output><input id="encounter-impact" max="0.85" min="0" step="0.01" type="range" value="0.38"/></div>
+<p class="micro">Orbit controls restart the encounter on release. Brightness tags the original disks; painted stars retain an ID-based shade.</p>
+<div class="range-row"><label for="galaxy-zoom">Exponential camera zoom</label><output id="galaxy-zoom-out">0.65×</output><input id="galaxy-zoom" max="1.5" min="-2.3" step="0.01" type="range" value="-0.187"/></div>
+<label class="select-line">Blob stars / click <input id="blob-count" max="5000000" min="1" step="1" type="number" value="10000"/></label>
+<label class="select-line">Event-horizon radius <input id="hole-radius" max="1000" min="2" type="number" value="24"/></label>
+<label class="select-line">Black-hole mass <input id="hole-mass" max="10" min="0.05" step="0.05" type="number" value="1"/></label>
+<label class="select-line" hidden="">Cull distance <input id="cull-radius" max="1000000" min="0" step="100" type="number" value="0"/></label>
+<p class="micro">Wraparound space: stars leaving one edge re-enter at the opposite edge. All live stars stay in view, including when zooming. No distance culling. This is a periodic gravity playground, not an isolated encounter.</p>
+<label class="experiment-check"><input checked="" id="galaxy-topup" type="checkbox"/> Replenish deaths when FPS Auto is on</label>
+<label class="experiment-check"><input id="core-trails" type="checkbox"/> Show core trajectories</label>
+<div class="scene-actions"><button id="restart-galaxies">↻ Restart encounter</button></div>
+<p class="micro">Two softened masses attract each other. Stars feel both cores, but not other stars. Stars and their displayed cores wrap at the camera boundary; no distance culling. No gas, dark-matter halo, star collisions, or calibrated billion-year clock.</p>
+</section><section hidden="" id="paint-settings">
+<div class="section-label"><span>PARTICLE BRUSH</span><span class="tiny">WORLD UNITS</span></div>
+<label class="select-line">Pour / paint rate <input id="pour-rate" max="5000000" min="1" step="1" type="number" value="30000"/></label>
+<p class="micro">Particles per model second while held. A tap emits one 1/60-second packet. Blob stamps request an exact count, capped by available slots.</p>
+<label class="select-line">Brush / blob radius <input id="paint-radius" max="100000" min="1" step="1" type="number" value="36"/></label>
+<p class="micro" id="paint-status">Draw directly on the canvas. Edits take effect at the next simulation epoch.</p>
+</section><section hidden="" id="experiment-time"><div class="range-row"><label for="experiment-rate">Simulation speed</label><output id="experiment-rate-out">1.00×</output><input id="experiment-rate" max="2" min="0.25" step="0.05" type="range" value="1"/></div></section><label class="select-line" for="substeps">Integration substeps <select id="substeps"><option>1</option><option selected="">2</option><option>4</option><option>8</option></select></label><div id="water-controls">
+<div class="section-label"><span>PHYSICS</span><span class="tiny">2D / WORLD SPACE</span></div>
+<label class="select-line" for="physics-mode">Particle interaction <select id="physics-mode"><option value="ballistic">Ballistic / fastest</option><option value="pressure">Cell pressure / approximate</option></select></label>
+<p class="backend-note" hidden="" id="webgl-physics-note">WebGL2: gravity, obstacles, emitters, drains, and forces run on the GPU. Cell-pressure mode requires CPU or WebGPU.</p>
+<div class="range-row"><label for="gravity">Gravity</label><output id="gravity-out">680</output><input id="gravity" max="1600" min="0" step="10" type="range" value="680"/></div>
+<div class="range-row"><label for="flow">Emission / capacity per second</label><output id="flow-out">65%</output><input id="flow" max="200" min="0" step="5" type="range" value="65"/></div>
+<div class="range-row"><label for="bounce">Restitution</label><output id="bounce-out">0.24</output><input id="bounce" max="0.95" min="0" step="0.01" type="range" value="0.24"/></div>
+<div class="pressure-controls" hidden="" id="pressure-controls"><div class="range-row"><label for="pressure">Crowd pressure</label><output id="pressure-out">450</output><input id="pressure" max="1800" min="0" step="25" type="range" value="450"/></div><p class="micro">Occupancy-gradient repulsion, not SPH or exact particle–particle contact.</p></div>
+<details class="advanced"><summary>Fine controls <span>+</span></summary>
+<div class="range-row"><label for="turnover">Extra random deletion / second</label><output id="turnover-out">0%</output><input id="turnover" max="100" min="0" step="1" type="range" value="0"/></div>
+<div class="range-row"><label for="wind">Wind</label><output id="wind-out">0</output><input id="wind" max="500" min="-500" step="10" type="range" value="0"/></div>
+<div class="range-row"><label for="brush">Surface thickness / radius</label><output id="brush-out">10</output><input id="brush" max="45" min="3" step="1" type="range" value="10"/></div>
+<p class="micro">Paddles have prescribed motion; they do not receive reaction forces. Lines have a swept-crossing guard. Curved contacts are discrete; use more substeps for fast motion.</p>
+</details>
+<div class="control-divider"></div>
+</div></div><div aria-labelledby="tab-population" class="settings-page" data-page="population" id="panel-population" role="tabpanel" tabindex="0" hidden=""><section aria-label="Automatic particle population" class="autopilot">
+<div class="section-label">ADAPTIVE POPULATION</div>
+<label class="select-line">Auto minimum <input id="auto-min" min="1" step="1" type="number" value="1000"/></label>
+<p class="micro" id="auto-ceiling"></p>
+<p class="micro">Auto adjusts the live population to the selected frame rate. Sources replace removed particles up to that target.</p>
+</section><section aria-label="One population ceiling" class="population-ceiling">
+<div class="section-label">RESERVED CAPACITY</div>
+<div aria-label="Population ceiling presets" class="capacity-presets"><button data-cap="500000">500K</button><button data-cap="2000000">2M</button><button data-cap="5000000">5M</button><button data-cap="10000000">10M</button><button data-cap="20000000">20M</button></div>
+<p class="micro">Automatic growth adds storage when the current reservation is full and completed frames have headroom. Device buffer limits and an explicit memory budget bound growth. Apply fixes the maximum at your chosen value; the live population still adapts to FPS. Growing or applying storage restarts particles and preserves the layout.</p>
+<div id="gpu-options"><p class="micro" id="capacity-ceiling">Storage requirements and device limits appear here.</p></div>
+</section><div class="backend-note" id="cpu-options">Disjoint worker-owned pools with transferable render buffers. No browser preferences, SharedArrayBuffer, or server headers required. All workers finish before an epoch is published.</div><div class="control-divider"></div><button class="quiet-link" id="fill-maximum" title="Turn Auto off and fill to the applied maximum once. May be slow." type="button">Fill to maximum once</button><p class="micro">Fill maximum turns Auto off and fills the reserved storage. Turn Auto on again to resume frame-rate tuning.</p></div><div aria-labelledby="tab-engine" class="settings-page" data-page="engine" id="panel-engine" role="tabpanel" tabindex="0" hidden=""><div class="section-label"><span>COMPUTE ENGINE</span><span class="tiny" id="engine-state">PROBING</span></div><div class="segmented engine-grid" id="engine-toggle">
+<button class="active" data-mode="auto" id="mode-auto">Auto <small>GPU first</small></button>
+<button data-mode="gpu" id="mode-gpu">WebGPU <small>compute</small></button>
+<button data-mode="webgl" id="mode-webgl">WebGL2 <small>GPU physics</small></button>
+<button data-mode="cpu" id="mode-cpu">CPU <small>worker</small></button>
+</div><button class="hybrid-button" data-mode="hybrid" id="mode-hybrid">CPU + GPU <small>shared workload</small></button><p class="adapter" id="adapter-name">Checking WebGPU, WebGL2, and CPU support…</p><section aria-label="Measured automatic backend selection" class="tuning-card"><div class="section-label">COMPUTE SELECTION</div><p id="tuner-status" role="status">Comparing available execution engines…</p><div class="tuning-actions"><button id="retest-compute" type="button">Retest compute</button><button hidden="" id="cancel-tuning" type="button">Skip remaining tests</button></div><details id="tuning-details"><summary>Measured candidates</summary><p class="micro" id="tuner-method">Hardware GPUs are tested first at increasing populations with matching physics and rendering. Auto chooses the GPU with the largest measured population within the frame budget. CPU workers are compared only if no GPU succeeds. Times include simulation and drawing; initialization is excluded.</p><div class="tuning-table-wrap"><table><thead><tr><th>Engine</th><th>Live at target</th><th>p90</th></tr></thead><tbody id="tuning-results"></tbody></table></div></details></section><section class="worker-controls" id="worker-panel">
+<label class="select-line">CPU workers <select id="cpu-workers"><option value="1">1 worker</option><option value="0">Auto · maximum available</option></select></label>
+<p class="micro" id="core-info"></p>
+<label class="select-line">CPU storage <select id="storage-policy"><option value="packed">Magic Container</option><option value="slots">Reusable holes / baseline</option></select></label>
+<label class="select-line" hidden="" id="hybrid-share-row">Hybrid CPU share <select id="hybrid-share"><option value="0.05">5%</option><option value="0.10">10%</option><option selected="" value="0.15">15%</option><option value="0.25">25%</option><option value="0.5">50%</option></select></label>
+<p class="micro">Apply compute restarts with these worker settings. Auto uses the reported logical CPUs, up to 32. Extra workers share memory bandwidth and may add overhead.</p>
+<button id="apply-compute">Apply compute</button>
+<p class="micro" id="compute-split"></p>
+</section></div><div aria-labelledby="tab-view" class="settings-page" data-page="view" id="panel-view" role="tabpanel" tabindex="0" hidden=""><div class="section-label"><span>RENDERING</span><span class="tiny">INDEPENDENT BUDGET</span></div><label class="select-line" for="draw-limit">Particles drawn <select id="draw-limit"><option value="100000">100K</option><option value="500000">500K</option><option value="1000000">1M</option><option value="5000000">5M</option><option selected="" value="2147483647">Every live particle</option></select></label><label class="select-line" for="render-mode">Style <select id="render-mode"><option value="splats">Soft splats</option><option value="points">1-pixel points / faster</option><option value="off">Compute only</option></select></label><p class="micro">The live count includes every simulated particle. A drawing limit samples that population; compute-only omits rendering.</p><div class="scene-actions"><button id="save-scene">Save scene</button><button id="export-scene">Export JSON</button><button id="import-scene">Import</button><input accept="application/json,.json" hidden="" id="import-file" type="file"/></div><span class="privacy-note">Save keeps the layout in this browser. Export creates a JSON file.</span></div><div aria-labelledby="tab-performance" class="settings-page" data-page="performance" id="panel-performance" role="tabpanel" tabindex="0" hidden=""><div class="section-label"><span>PERFORMANCE</span><span class="tiny" id="perf-state">WAITING</span></div><p class="micro">Timings and buffer estimates for this demo.</p>
+<section class="perf-card"><span>FRAME BUDGET</span><strong id="perf-frame">—</strong><progress aria-label="Fraction of the selected frame budget" id="perf-frame-bar" max="100" value="0"></progress><p id="perf-frame-note">Waiting for completed epochs.</p><small id="perf-p95"></small></section>
+<section class="perf-card"><span>CPU WORKERS · TIMED WORK</span><strong id="perf-cpu">—</strong><progress aria-label="Timed CPU worker duty estimate" id="perf-cpu-bar" max="100" value="0"></progress><p id="perf-cpu-note">No timed worker samples yet.</p><small id="perf-workers"></small></section>
+<section class="perf-card"><span>GPU · TIMED COMMANDS</span><strong id="perf-gpu">—</strong><progress aria-label="Timed GPU commands relative to the frame budget" id="perf-gpu-bar" max="100" value="0"></progress><p id="perf-gpu-note">GPU timers are optional.</p><small id="perf-transfer"></small></section>
+<section class="perf-card"><span>ALLOCATED BUFFERS · ESTIMATE</span><strong id="perf-memory">—</strong><p id="perf-memory-note">Particle storage and staging; excludes browser and driver overhead.</p><small id="perf-rate"></small></section>
+<details class="telemetry-method"><summary>How the measurements work</summary><p>Frame budget = elapsed time until this demo’s submitted work completes, divided by the selected 15 / 30 / 60 FPS budget. It includes waiting, transfers, and rendering; it is not CPU busy time.</p><p>CPU worker time sums synchronous physics and packing intervals in this demo’s workers. The duty estimate divides this by workers × completed-frame interval. Preemption can be included; main-thread work, other tabs and OS processes are not included.</p><p>GPU figures use optional hardware query timestamps. Compute and rendering intervals are reported separately where available. Global-neighborhood engines report upload/readback round-trip separately, never as GPU execution time. Missing, disjoint or stale timers are shown as unavailable.</p><p>Buffer estimates include the arrays and staging buffers owned by the demo. Browser and driver allocations are additional. Hardware utilization and available VRAM are not exposed reliably by browsers.</p><p><a data-source="docs/PERFORMANCE.md" href="docs/PERFORMANCE.md">Measurement definitions and sources </a></p></details>
+<div class="scene-actions"><button id="export-performance" type="button">Export measurements</button><button id="reset-performance" type="button">Reset samples</button></div><p class="micro">Measurements use a rolling window. Export saves the samples as JSON.</p></div></aside>
+</details>
+</div>
+<section class="benchmark-card outside-player" id="compare">
+<div class="bench-heading"><div><div class="eyebrow">STORAGE BENCHMARK</div><h2>Magic Container and reusable slots</h2><p>Same CPU, same typed payloads, same equations. Change only storage. Then measure spatial indexing separately.</p></div><span class="outline-tag">MEASURED ON YOUR DEVICE</span></div>
+<div class="bench-controls"><label>Reserved slots<input id="ab-capacity" max="500000" min="1000" step="1000" type="number" value="50000"/></label><label>Live occupancy<select id="ab-fill"><option value="0.1">10%</option><option selected="" value="0.5">50%</option><option value="0.95">95%</option></select></label><label>Extra churn / second<select id="ab-churn"><option value="0">0%</option><option selected="" value="0.6">60%</option><option value="2">200%</option></select></label><button class="primary" id="ab-run">Run storage A/B </button><button id="spatial-run">Grid / quadtree test </button><button disabled="" id="compare-export">Export</button></div>
+<p class="bench-method">Storage: one worker, fixed occupancy, 8 warm-up + 24 measured steps, three alternating paired trials. Packed swap-removal versus a reusable-hole arena with the same generation metadata. Math and lifecycle only; excludes rendering. Spatial test includes rebuilding each index. Results depend on occupancy and workload.</p>
+<div class="table-wrap"><table><thead><tr><th>Experiment</th><th>Representation</th><th>Median</th><th>p95</th><th>Work / query</th><th>Relative to baseline</th></tr></thead><tbody id="comparison-results"><tr class="empty-row"><td colspan="6">Run a comparison to collect measurements.</td></tr></tbody></table></div>
+<p class="micro" id="compare-status">A grid or tree reduces search work. A packed pool reduces storage/iteration overhead. GPU speedup is a third, separate effect.</p>
+<p class="micro">The grid/quadtree test measures exact-radius queries over a packed pool. It is a separate data-structure benchmark; the demo checks editable obstacles and does not compute particle-pair contacts.</p>
+</section>
+<section class="benchmark-card outside-player" id="bench">
+<div class="bench-heading"><div><div class="eyebrow">PARTICLE BENCHMARK</div><h2>Population and frame time</h2><p>Increase population in a measured ladder. Stop at your latency target, allocation budget, or adapter limit.</p></div><span class="outline-tag">LOCAL MEASUREMENTS</span></div>
+<div class="bench-controls"><label>Starting population <input id="bench-start" min="1000" step="1000" type="number" value="50000"/></label><label>Target frame budget <select id="bench-target"><option value="16.667">16.7 ms / 60 Hz</option><option selected="" value="33.333">33.3 ms / 30 Hz</option><option value="100">100 ms / 10 Hz</option><option value="66.667">66.7 ms / 15 Hz</option></select></label><label class="checkbox"><input id="bench-compute" type="checkbox"/> Compute only</label><button class="primary" id="bench-run">Find my ceiling <span></span></button><button hidden="" id="bench-stop">Stop after this step</button></div>
+<p class="bench-method">8 warm-up + 32 measured epochs per population. Full-population top-up at emitters. Reports median and p95 completed-step latency, including synchronization; compute timing is listed separately. This is a short exploratory test, not a sustained thermal benchmark.</p>
+<div class="table-wrap"><table id="bench-table"><thead><tr><th>Engine / physics</th><th>Live</th><th>Drawn</th><th>vs. start</th><th>Compute</th><th>Median step</th><th>p95 step</th><th>Buffers</th><th>Result</th></tr></thead><tbody id="bench-results"><tr class="empty-row"><td colspan="9"><span>↗︎</span> Run a population trial to collect measurements.</td></tr></tbody></table></div>
+<div class="bench-footer"><span id="bench-status">Ready. A ceiling is specific to the selected physics, scene, renderer, and device.</span><div><button hidden="" id="bench-best">Load best result</button><button disabled="" id="export-bench">Export measurements</button></div></div>
+</section>
+<section class="architecture outside-player" id="architecture">
+<div class="architecture-intro"><div class="eyebrow">EXECUTION MODEL</div><h2>Packing across execution models</h2><p>CPU workers each own a packed pool (or the selectable hole baseline); WebGPU compacts survivors in parallel. The WebGL2 compatibility path instead uses fixed recyclable slots and transform feedback. All three perform real physics; only CPU and WebGPU demonstrate the packed sparse-set lifecycle.</p><a class="text-link" data-source="docs/ARCHITECTURE.md" href="docs/ARCHITECTURE.md">Read the engineering notes </a></div>
+<div class="architecture-detail">
+<div class="pipeline"><span><b>01</b> Read old state</span><i>→</i><span><b>02</b> Compact survivors</span><i>→</i><span><b>03</b> Recycle + spawn</span><i>→</i><span><b>04</b> Publish + draw</span></div>
+<div class="architecture-grid"><article><h3>Identity ≠ position</h3><p>A live ID maps to its current dense position. A generation changes on deletion. Exhausted generations retire rather than wrap. Handles are local to one pool lifetime.</p></article><article><h3>Different backends, explicit costs</h3><p>WebGPU: 52 bytes per reserved slot plus its grid. WebGL2: two 24-byte states plus a GPU free-rank hierarchy and reduction buffers. WebGL2 does not preserve the sparse-set API. Auto changes the live workload inside reserved storage; it does not silently allocate more memory.</p></article><article><h3>Group-level range reservations</h3><p>256 threads scan survival flags locally. Each group reserves output ranges with atomics, then writes unique destinations. Later dispatches see the completed maps.</p></article><article><h3>Particle model</h3><p>Particles collide with editable surfaces, boulders and moving paddles. Emitters and the fountain create particles; drains and the vacuum remove them. Default ballistic physics has no particle-pair contact solver. With a fixed obstacle count, each complete live update scales linearly with population; memory, bandwidth and drawing set practical limits.</p></article></div>
+<div class="source-links"><span>SOURCE</span><a data-source="docs/LIMITS.md" href="docs/LIMITS.md">Compute / model limits </a><a data-source="src/cpu-engine.js" href="src/cpu-engine.js">CPU worker scheduler </a><a data-source="src/hybrid-engine.js" href="src/hybrid-engine.js">Hybrid shards </a><a data-source="src/slot-pool.js" href="src/slot-pool.js">Hole baseline </a><a data-source="src/benchmarks.js" href="src/benchmarks.js">A/B &amp; spatial tests </a><a data-source="src/webgl-engine.js" href="src/webgl-engine.js">WebGL2 engine </a><a data-source="src/webgl-kernels.js" href="src/webgl-kernels.js">GLSL kernels </a><a data-source="src/auto-population.js" href="src/auto-population.js">FPS controller </a><a data-source="docs/ADAPTIVE.md" href="docs/ADAPTIVE.md">Adaptive guide </a><a data-source="src/gpu-kernels.js" href="src/gpu-kernels.js">WGSL kernels </a><a data-source="src/gpu-engine.js" href="src/gpu-engine.js">GPU engine </a><a data-source="src/cpu-pool.js" href="src/cpu-pool.js">CPU pool </a><a data-source="tests/cpu.test.mjs" href="tests/cpu.test.mjs">Tests </a><a data-source="docs/VALIDATION.md" href="docs/VALIDATION.md">Validation record </a></div>
+</div>
+</section>
+<section class="plate-physics outside-player" hidden="" id="plate-physics">
+<div class="section-label"><span>PLATE PHYSICS / NOT A MASK</span><span>v0.5</span></div>
+<h2>A shape. An edge support. An eigenmode.</h2>
+<p>The model is a uniform, isotropic Kirchhoff–Love bending plate, not a stretched drum membrane: <code>D ∇⁴w = ρh ω²w</code>, with <code>D = Eh³/[12(1−ν²)]</code>. Geometry and mechanical edge conditions both determine its resonances. A central mounting clamp is not included.</p>
+<div class="architecture-grid">
+<article><h3>Simply supported square</h3><p>Every edge is simply supported: displacement and normal bending moment vanish. Equal-frequency (n,m) and (m,n) sine-product partners may be mixed. Equal orders remain a valid, nonzero single mode. The rectangle is removed from the interactive selector; its analytical reference remains in the source and regression tests.</p></article>
+<article><h3>Circular disk</h3><p>Radial bending modes combine ordinary and modified Bessel functions Jₙ and Iₙ. The roots are computed separately for clamped, simply supported, and free rims, with ν = 0.30. The catalog has 162 positive-frequency modes: n = 0…8 and radial index m = 1…6 for each support. These are not membrane Bessel zeros.</p></article>
+<article><h3>What “correct” means here</h3><p>The analytical modes satisfy the stated thin-plate model. Roots are numerical; the runtime uses a small shared radial table with cubic interpolation. Reproducible tests check the plate equation, boundary residuals, interpolation errors, and published clamped-disk roots. Hexagons and annuli are not offered without validated modes.</p></article>
+<article><h3>What is still approximate</h3><p>Grain motion, damping, agitation, and edge-loss visualization are not a full elastic-contact simulation. Ω is a dimensionless frequency parameter, not Hertz. Material constants and physical dimensions would be needed to convert it to Hz. The guide and grain forces use the same field on every backend.</p></article>
+</div>
+<p class="micro">References: <a href="https://doi.org/10.1017/S0013091515000139" rel="noopener" target="_blank">Arango &amp; Reyes, plate eigenmodes and stochastic sand transport</a> · <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC6812332/" rel="noopener" target="_blank">Dumond et al., simply supported plate validation</a> · <a href="https://ntrs.nasa.gov/citations/19700009156" rel="noopener" target="_blank">Leissa, NASA SP-160</a>. Offline derivation and tests are embedded in the source browser.</p>
+</section>
+</main>
+<div class="toast" hidden="" id="toast" role="status"></div>
+<script src="src/app.js" type="module"></script>
+</body></html>

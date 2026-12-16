@@ -1,0 +1,11 @@
+{
+  "name": "magic-container-lab",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node tests/cpu.test.mjs && node tests/auto.test.mjs && node tests/experiments.test.mjs && node tests/repair.test.mjs && node tests/limits.test.mjs && node tests/plate-modes.test.mjs",
+    "build": "python3 build.py",
+    "serve": "python3 serve.py"
+  }
+}

@@ -1,0 +1,11 @@
+{
+  "name": "magic-container",
+  "version": "1.5.3",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node tests/automatic-capacity.test.mjs && node tests/showcase-performance.test.mjs && node tests/waterfall-only.test.mjs && node tests/private-runtime.test.mjs && node tests/scaling-workers.test.mjs && node tests/classic-gpu-guards.test.mjs && node tests/playground-v13.test.mjs && node tests/performance.test.mjs && node tests/core.test.mjs && node tests/classic.test.mjs && npm --prefix lab test",
+    "build": "python3 tools/build.py",
+    "serve": "python3 serve.py"
+  }
+}

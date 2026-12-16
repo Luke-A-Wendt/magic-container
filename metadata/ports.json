@@ -1,0 +1,162 @@
+[
+  {
+    "language": "C",
+    "file": "implementations/magic_container.c",
+    "run": "cc -std=c11 -O2 -Wall -Wextra -Wpedantic -DMAGIC_CONTAINER_DEMO implementations/magic_container.c -o /tmp/magic_container_c && /tmp/magic_container_c",
+    "verified": true,
+    "notes": "Executed in this merged build with GCC C11: embedded identity/churn/zero-capacity smoke tests. int64_t payloads, fixed reserved storage, explicit destroy. Raw IDs reused; order and addresses unstable. No sanitizer claim for this build.",
+    "historicalVerified": true
+  },
+  {
+    "language": "C++",
+    "file": "implementations/magic_container.hpp",
+    "run": "g++ -std=c++17 -O2 -Wall -Wextra -Wpedantic tests/test_cpp.cpp -o /tmp/magic_container_cpp && /tmp/magic_container_cpp",
+    "verified": true,
+    "notes": "Executed in this merged build with GCC C++17: 50,000 differential operations. Generic template; nothrow move-assignment/destruction requirements protect relocation. Fixed capacity, optional IDs, pointer lookup. Raw IDs reused; no stable addresses. No sanitizer claim for this build.",
+    "historicalVerified": true
+  },
+  {
+    "language": "Rust",
+    "file": "implementations/magic_container.rs",
+    "run": "rustc --edition=2021 -O implementations/magic_container.rs -o /tmp/magic_container_rs && /tmp/magic_container_rs",
+    "verified": false,
+    "notes": "Inherited reference port, renamed for this edition. Original validation record: Reviewed, not executed: rustc is unavailable. Generic Vec<T>; Result returns a full-container payload; Option<&T> lookup. Borrowing prevents concurrent structural mutation through a live element reference. Fixed capacity, raw-ID reuse, unstable order.",
+    "historicalVerified": false
+  },
+  {
+    "language": "Go",
+    "file": "implementations/magic_container.go",
+    "run": "go run implementations/magic_container.go",
+    "verified": false,
+    "notes": "Inherited reference port, renamed for this edition. Original validation record: Reviewed, not executed: Go is unavailable. Go 1.18+ generics; reserved []T, (value, ok) lookup, clears inactive references. Pool is returned by pointer; do not copy its owning struct. Fixed capacity, raw-ID reuse, unstable order.",
+    "historicalVerified": false
+  },
+  {
+    "language": "Java",
+    "file": "implementations/MagicContainer.java",
+    "run": "java implementations/MagicContainer.java",
+    "verified": false,
+    "notes": "Inherited reference port, renamed for this edition. Original validation record: Reviewed, not executed: javac is absent and the available java launcher fails to load libjli.so. Java 11+ source launcher command; ArrayList<T> stores references, int[] maps; null payloads rejected so Optional is unambiguous. Fixed capacity, raw-ID reuse, unstable order.",
+    "historicalVerified": false
+  },
+  {
+    "language": "C#",
+    "file": "implementations/MagicContainer.cs",
+    "run": "dotnet run --project implementations/MagicContainer.csproj",
+    "verified": false,
+    "notes": "Inherited reference port, renamed for this edition. Original validation record: Reviewed, not executed: .NET is unavailable. Companion MagicContainer.csproj targets .NET 8. List<T> stores value types inline and reference types by reference. Nullable ID plus TryGet out parameter permits null payloads. Fixed capacity, raw-ID reuse, unstable order.",
+    "historicalVerified": false
+  },
+  {
+    "language": "Kotlin",
+    "file": "implementations/MagicContainer.kt",
+    "run": "kotlinc implementations/MagicContainer.kt -include-runtime -d /tmp/magic_container.jar && java -jar /tmp/magic_container.jar",
+    "verified": false,
+    "notes": "Inherited reference port, renamed for this edition. Original validation record: Reviewed, not executed: kotlinc is unavailable. JVM generic ArrayList<T> and primitive IntArray maps; non-null payloads; nullable lookup. valuesSnapshot copies references in O(n). Fixed capacity, raw-ID reuse, unstable order.",
+    "historicalVerified": false
+  },
+  {
+    "language": "Swift",
+    "file": "implementations/MagicContainer.swift",
+    "run": "swift implementations/MagicContainer.swift",
+    "verified": false,
+    "notes": "Inherited reference port, renamed for this edition. Original validation record: Reviewed, not executed: Swift is unavailable. Swift 5+ generic final class privately owns reserved arrays; no array snapshots are exposed, avoiding accidental copy-on-write during mutation. Value copy/destruction cost depends on Value. Fixed capacity, raw-ID reuse, unstable order.",
+    "historicalVerified": false
+  },
+  {
+    "language": "Nim",
+    "file": "implementations/magic_container.nim",
+    "run": "nim c -r --out:/tmp/magic_container_nim implementations/magic_container.nim",
+    "verified": false,
+    "notes": "Inherited reference port, renamed for this edition. Original validation record: Reviewed, not executed: Nim is unavailable. Nim 1.6+ generic ref object with reserved seq[T]; insertion returns Option[int], lookup returns a (found, value) tuple so nil payloads remain distinct from absence. Explicit paired iteration; payload copy cost depends on T. Fixed capacity, raw-ID reuse, unstable order.",
+    "historicalVerified": false
+  },
+  {
+    "language": "Haskell",
+    "file": "implementations/MagicContainer.hs",
+    "run": "ghc -O2 -main-is MagicContainer.main implementations/MagicContainer.hs -o /tmp/magic_container_hs && /tmp/magic_container_hs",
+    "verified": false,
+    "notes": "Inherited reference port, renamed for this edition. Original validation record: Reviewed, not executed: GHC is unavailable. Mutable IOArray (Maybe a) payload, IOUArray Int Int maps, IORef count; requires base and array. This is an explicit IO pool, not a persistent functional data structure. Payloads remain boxed/lazy. Concurrent or asynchronous exception use needs external synchronization. Fixed capacity, raw-ID reuse, unstable order.",
+    "historicalVerified": false
+  },
+  {
+    "language": "Python",
+    "file": "implementations/magic_container.py",
+    "run": "python3 implementations/magic_container.py",
+    "verified": true,
+    "notes": "Executed in this merged build: Python 3 serial smoke test. Generic list stores object references, not inline numeric structs. Append is amortized O(1); iterate directly to avoid snapshot copies. Fixed ID capacity and raw-ID reuse.",
+    "historicalVerified": true
+  },
+  {
+    "language": "JavaScript",
+    "file": "implementations/magic_container.js",
+    "run": "node -e \"import('./implementations/magic_container.js').then(m => console.log(m.smokeTest()))\"",
+    "verified": true,
+    "notes": "Executed in this merged build: 50,000 differential operations against Map, with invariant checks. Typed integer maps + generic payload array; array append amortized O(1). Fixed ID capacity, raw-ID reuse.",
+    "historicalVerified": true
+  },
+  {
+    "language": "TypeScript",
+    "file": "implementations/magic_container.ts",
+    "run": "node -e \"import('./implementations/magic_container.ts').then(m => console.log(m.smokeTest()))\"",
+    "verified": true,
+    "notes": "Executed in this merged build using Node type stripping: embedded smoke test. NOT statically type-checked in this environment. Generic payload array + typed maps; fixed capacity and raw-ID reuse.",
+    "historicalVerified": true
+  },
+  {
+    "language": "Ruby",
+    "file": "implementations/magic_container.rb",
+    "run": "ruby implementations/magic_container.rb",
+    "verified": false,
+    "notes": "Inherited reference port, renamed for this edition. Original validation record: Ruby 3.0+; source reviewed, not executed because the runtime was unavailable. Generic Ruby object references; includes Enumerable and direct-run smoke test. Append is amortized O(1).",
+    "historicalVerified": false
+  },
+  {
+    "language": "PHP",
+    "file": "implementations/magic_container.php",
+    "run": "php implementations/magic_container.php",
+    "verified": false,
+    "notes": "Inherited reference port, renamed for this edition. Original validation record: PHP 8.0+; source reviewed, not executed because the runtime was unavailable. PHP arrays are ordered hash tables, not raw contiguous-value arrays. Semantic reference with IteratorAggregate and a direct-run smoke test.",
+    "historicalVerified": false
+  },
+  {
+    "language": "Lua",
+    "file": "implementations/magic_container.lua",
+    "run": "lua implementations/magic_container.lua",
+    "verified": false,
+    "notes": "Inherited reference port, renamed for this edition. Original validation record: Lua 5.3+; source reviewed, not executed because the runtime was unavailable. Public IDs remain zero-based over one-based table storage. nil is reserved and cannot be inserted. Require as a module or run directly for smoke checks.",
+    "historicalVerified": false
+  },
+  {
+    "language": "Julia",
+    "file": "implementations/magic_container.jl",
+    "run": "julia implementations/magic_container.jl",
+    "verified": false,
+    "notes": "Inherited reference port, renamed for this edition. Original validation record: Julia 1.9+; source reviewed, not executed because the runtime was unavailable. Typed Vector{T}; public IDs are zero-based. API uses pool_insert!, pool_contains, pool_get and pool_erase!. Vector append is amortized O(1).",
+    "historicalVerified": false
+  },
+  {
+    "language": "R",
+    "file": "implementations/magic_container.R",
+    "run": "Rscript implementations/magic_container.R",
+    "verified": false,
+    "notes": "Inherited reference port, renamed for this edition. Original validation record: Source reviewed, not executed because the runtime was unavailable. Closure API with zero-based public IDs and NULL payload support. R copy-on-modify may copy vectors during mutation; this semantic port does not promise native O(1) costs.",
+    "historicalVerified": false
+  },
+  {
+    "language": "Dart",
+    "file": "implementations/magic_container.dart",
+    "run": "dart run implementations/magic_container.dart",
+    "verified": false,
+    "notes": "Inherited reference port, renamed for this edition. Original validation record: Dart 3; source reviewed, not executed because the runtime was unavailable. Generic growable List<T> payloads, fixed index lists, lazy dense values traversal, direct-run smoke checks. Append is amortized O(1).",
+    "historicalVerified": false
+  },
+  {
+    "language": "OCaml",
+    "file": "implementations/magic_container.ml",
+    "run": "ocaml implementations/magic_container.ml --test",
+    "verified": false,
+    "notes": "Inherited reference port, renamed for this edition. Original validation record: OCaml 4.08+; source reviewed, not executed because the runtime was unavailable. Preallocated polymorphic option array, zero-based IDs, iter for dense traversal; values creates an O(n) list snapshot. Run --test for smoke checks.",
+    "historicalVerified": false
+  }
+]

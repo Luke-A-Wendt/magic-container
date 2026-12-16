@@ -1,0 +1,482 @@
+{
+  "C": {
+    "multi": {
+      "file": "implementations/parallel/magic_container-c-multi.md",
+      "detail": "Use a persistent thread pool or C11 threads. One owner per shard, no simultaneous map writers. A payload pointer is borrowed only until the next structural edit.",
+      "layout": "Numeric arrays; explicit ownership and error returns.",
+      "plan": "OWNER SHARDS + EPOCHS\n1. Allocate p private Magic Containers; reserve capacities.\n2. Route handles as (owner, slot, generation).\n3. Freeze shared fields; dispatch independent shard work.\n4. Apply owner-only edits; reject stale generations.\n5. Join every worker before publishing the epoch.\nO(n+b) work; ideal O((n+b)/p) compute + routing/join.\nOne shared pool instead has O(b) serial owner commit.",
+      "status": "Integration recipe · not executable language port"
+    },
+    "gpu": {
+      "file": "implementations/parallel/magic_container-c-gpu.md",
+      "detail": "Expose a C ABI for device buffers, queued kernels and completion. The CPU struct is not a device-compatible descriptor.",
+      "layout": "Numeric arrays; explicit ownership and error returns.",
+      "plan": "DEVICE-RESIDENT BATCH PIPELINE\n1. Flatten payloads; allocate two states, ID maps and free IDs.\n2. Update old state; mark survivors without mutating readers.\n3. Prefix scan + scatter; repair live ID-to-dense mappings.\n4. Invalidate deaths; advance generation or retire exhausted IDs.\n5. Recycle/spawn within capacity; publish after dispatch boundaries.\nO(n+b) work; ideal O((n+b)/P + log n) plus GPU overhead.\nThe separate-free-stack variant uses INVALID + generation,\nnot the full-permutation raw-ID membership test.",
+      "status": "Integration recipe · not executable language port"
+    },
+    "hybrid": {
+      "file": "implementations/parallel/magic_container-c-hybrid.md",
+      "detail": "Use a persistent thread pool or C11 threads. One owner per shard, no simultaneous map writers. A payload pointer is borrowed only until the next structural edit.\n\nExpose a C ABI for device buffers, queued kernels and completion. The CPU struct is not a device-compatible descriptor.",
+      "layout": "Numeric arrays; explicit ownership and error returns.",
+      "plan": "CPU + GPU OWNERSHIP\n1. Partition into CPU-owned and GPU-owned shards.\n2. Publish one common immutable input / field epoch.\n3. Run CPU owner tasks and GPU batch pipeline concurrently.\n4. Wait for both; publish; route commands by owner handles.\n5. Migrate only at boundaries; measure to choose the split.\nT ≈ max(Tcpu,Tgpu) + transfer + join.\nThis is not automatically optimal utilization.",
+      "status": "Integration recipe · not executable language port"
+    }
+  },
+  "C++": {
+    "multi": {
+      "file": "implementations/parallel/magic_container-hpp-multi.md",
+      "detail": "The provided C++20 example uses jthreads and one owned MagicContainer per task. Join before reading results. One shared container instead needs frozen maps and owner-only structural commits.",
+      "layout": "Generic C++17 source; noexcept move/destruction requirements.",
+      "plan": "OWNER SHARDS + EPOCHS\n1. Allocate p private Magic Containers; reserve capacities.\n2. Route handles as (owner, slot, generation).\n3. Freeze shared fields; dispatch independent shard work.\n4. Apply owner-only edits; reject stale generations.\n5. Join every worker before publishing the epoch.\nO(n+b) work; ideal O((n+b)/p) compute + routing/join.\nOne shared pool instead has O(b) serial owner commit.",
+      "status": "Integration recipe · not executable language port",
+      "implementationFile": "implementations/parallel/cpp_shards.cpp",
+      "executionStatus": "EXECUTED · C++20 OWNER-SHARDED EXAMPLE",
+      "run": "g++ -std=c++20 -O2 -pthread implementations/parallel/cpp_shards.cpp -o /tmp/magic-shards && /tmp/magic-shards",
+      "executed": true
+    },
+    "gpu": {
+      "file": "implementations/parallel/magic_container-hpp-gpu.md",
+      "detail": "A native GPU host layer uploads plain numeric columns. Do not copy std::vector or arbitrary T objects to the device.",
+      "layout": "Generic C++17 source; noexcept move/destruction requirements.",
+      "plan": "DEVICE-RESIDENT BATCH PIPELINE\n1. Flatten payloads; allocate two states, ID maps and free IDs.\n2. Update old state; mark survivors without mutating readers.\n3. Prefix scan + scatter; repair live ID-to-dense mappings.\n4. Invalidate deaths; advance generation or retire exhausted IDs.\n5. Recycle/spawn within capacity; publish after dispatch boundaries.\nO(n+b) work; ideal O((n+b)/P + log n) plus GPU overhead.\nThe separate-free-stack variant uses INVALID + generation,\nnot the full-permutation raw-ID membership test.",
+      "status": "Integration recipe · not executable language port"
+    },
+    "hybrid": {
+      "file": "implementations/parallel/magic_container-hpp-hybrid.md",
+      "detail": "The provided C++20 example uses jthreads and one owned MagicContainer per task. Join before reading results. One shared container instead needs frozen maps and owner-only structural commits.\n\nA native GPU host layer uploads plain numeric columns. Do not copy std::vector or arbitrary T objects to the device.",
+      "layout": "Generic C++17 source; noexcept move/destruction requirements.",
+      "plan": "CPU + GPU OWNERSHIP\n1. Partition into CPU-owned and GPU-owned shards.\n2. Publish one common immutable input / field epoch.\n3. Run CPU owner tasks and GPU batch pipeline concurrently.\n4. Wait for both; publish; route commands by owner handles.\n5. Migrate only at boundaries; measure to choose the split.\nT ≈ max(Tcpu,Tgpu) + transfer + join.\nThis is not automatically optimal utilization.",
+      "status": "Integration recipe · not executable language port"
+    }
+  },
+  "Rust": {
+    "multi": {
+      "file": "implementations/parallel/magic_container-rs-multi.md",
+      "detail": "Use worker-owned pools or disjoint mutable numeric slices. Route commands instead of sharing mutable pool access. T must satisfy chosen thread-safety bounds.",
+      "layout": "Vec<T> with ownership and borrowing.",
+      "plan": "OWNER SHARDS + EPOCHS\n1. Allocate p private Magic Containers; reserve capacities.\n2. Route handles as (owner, slot, generation).\n3. Freeze shared fields; dispatch independent shard work.\n4. Apply owner-only edits; reject stale generations.\n5. Join every worker before publishing the epoch.\nO(n+b) work; ideal O((n+b)/p) compute + routing/join.\nOne shared pool instead has O(b) serial owner commit.",
+      "status": "Integration recipe · not executable language port"
+    },
+    "gpu": {
+      "file": "implementations/parallel/magic_container-rs-gpu.md",
+      "detail": "Use a GPU binding and plain-data layouts. Rust references and lifetimes do not cross into shader memory.",
+      "layout": "Vec<T> with ownership and borrowing.",
+      "plan": "DEVICE-RESIDENT BATCH PIPELINE\n1. Flatten payloads; allocate two states, ID maps and free IDs.\n2. Update old state; mark survivors without mutating readers.\n3. Prefix scan + scatter; repair live ID-to-dense mappings.\n4. Invalidate deaths; advance generation or retire exhausted IDs.\n5. Recycle/spawn within capacity; publish after dispatch boundaries.\nO(n+b) work; ideal O((n+b)/P + log n) plus GPU overhead.\nThe separate-free-stack variant uses INVALID + generation,\nnot the full-permutation raw-ID membership test.",
+      "status": "Integration recipe · not executable language port"
+    },
+    "hybrid": {
+      "file": "implementations/parallel/magic_container-rs-hybrid.md",
+      "detail": "Use worker-owned pools or disjoint mutable numeric slices. Route commands instead of sharing mutable pool access. T must satisfy chosen thread-safety bounds.\n\nUse a GPU binding and plain-data layouts. Rust references and lifetimes do not cross into shader memory.",
+      "layout": "Vec<T> with ownership and borrowing.",
+      "plan": "CPU + GPU OWNERSHIP\n1. Partition into CPU-owned and GPU-owned shards.\n2. Publish one common immutable input / field epoch.\n3. Run CPU owner tasks and GPU batch pipeline concurrently.\n4. Wait for both; publish; route commands by owner handles.\n5. Migrate only at boundaries; measure to choose the split.\nT ≈ max(Tcpu,Tgpu) + transfer + join.\nThis is not automatically optimal utilization.",
+      "status": "Integration recipe · not executable language port"
+    }
+  },
+  "Go": {
+    "multi": {
+      "file": "implementations/parallel/magic_container-go-multi.md",
+      "detail": "Use bounded worker goroutines, one owner per pool. Channels carry commands and completion, not conflicting writes to shared slice maps.",
+      "layout": "Generic slices with explicit value/ok outcomes.",
+      "plan": "OWNER SHARDS + EPOCHS\n1. Allocate p private Magic Containers; reserve capacities.\n2. Route handles as (owner, slot, generation).\n3. Freeze shared fields; dispatch independent shard work.\n4. Apply owner-only edits; reject stale generations.\n5. Join every worker before publishing the epoch.\nO(n+b) work; ideal O((n+b)/p) compute + routing/join.\nOne shared pool instead has O(b) serial owner commit.",
+      "status": "Integration recipe · not executable language port"
+    },
+    "gpu": {
+      "file": "implementations/parallel/magic_container-go-gpu.md",
+      "detail": "A native GPU bridge must define device lifetimes and completion. Runtime-owned pointers stay off the device.",
+      "layout": "Generic slices with explicit value/ok outcomes.",
+      "plan": "DEVICE-RESIDENT BATCH PIPELINE\n1. Flatten payloads; allocate two states, ID maps and free IDs.\n2. Update old state; mark survivors without mutating readers.\n3. Prefix scan + scatter; repair live ID-to-dense mappings.\n4. Invalidate deaths; advance generation or retire exhausted IDs.\n5. Recycle/spawn within capacity; publish after dispatch boundaries.\nO(n+b) work; ideal O((n+b)/P + log n) plus GPU overhead.\nThe separate-free-stack variant uses INVALID + generation,\nnot the full-permutation raw-ID membership test.",
+      "status": "Integration recipe · not executable language port"
+    },
+    "hybrid": {
+      "file": "implementations/parallel/magic_container-go-hybrid.md",
+      "detail": "Use bounded worker goroutines, one owner per pool. Channels carry commands and completion, not conflicting writes to shared slice maps.\n\nA native GPU bridge must define device lifetimes and completion. Runtime-owned pointers stay off the device.",
+      "layout": "Generic slices with explicit value/ok outcomes.",
+      "plan": "CPU + GPU OWNERSHIP\n1. Partition into CPU-owned and GPU-owned shards.\n2. Publish one common immutable input / field epoch.\n3. Run CPU owner tasks and GPU batch pipeline concurrently.\n4. Wait for both; publish; route commands by owner handles.\n5. Migrate only at boundaries; measure to choose the split.\nT ≈ max(Tcpu,Tgpu) + transfer + join.\nThis is not automatically optimal utilization.",
+      "status": "Integration recipe · not executable language port"
+    }
+  },
+  "Java": {
+    "multi": {
+      "file": "implementations/parallel/magiccontainer-java-multi.md",
+      "detail": "Use a bounded executor and owner-partitioned pools. Join tasks before publication; ArrayList does not become concurrent because it has inverse maps.",
+      "layout": "Generic ArrayList references; primitive int maps.",
+      "plan": "OWNER SHARDS + EPOCHS\n1. Allocate p private Magic Containers; reserve capacities.\n2. Route handles as (owner, slot, generation).\n3. Freeze shared fields; dispatch independent shard work.\n4. Apply owner-only edits; reject stale generations.\n5. Join every worker before publishing the epoch.\nO(n+b) work; ideal O((n+b)/p) compute + routing/join.\nOne shared pool instead has O(b) serial owner commit.",
+      "status": "Integration recipe · not executable language port"
+    },
+    "gpu": {
+      "file": "implementations/parallel/magiccontainer-java-gpu.md",
+      "detail": "Flatten primitive arrays through a native GPU bridge. JVM references are not shader addresses.",
+      "layout": "Generic ArrayList references; primitive int maps.",
+      "plan": "DEVICE-RESIDENT BATCH PIPELINE\n1. Flatten payloads; allocate two states, ID maps and free IDs.\n2. Update old state; mark survivors without mutating readers.\n3. Prefix scan + scatter; repair live ID-to-dense mappings.\n4. Invalidate deaths; advance generation or retire exhausted IDs.\n5. Recycle/spawn within capacity; publish after dispatch boundaries.\nO(n+b) work; ideal O((n+b)/P + log n) plus GPU overhead.\nThe separate-free-stack variant uses INVALID + generation,\nnot the full-permutation raw-ID membership test.",
+      "status": "Integration recipe · not executable language port"
+    },
+    "hybrid": {
+      "file": "implementations/parallel/magiccontainer-java-hybrid.md",
+      "detail": "Use a bounded executor and owner-partitioned pools. Join tasks before publication; ArrayList does not become concurrent because it has inverse maps.\n\nFlatten primitive arrays through a native GPU bridge. JVM references are not shader addresses.",
+      "layout": "Generic ArrayList references; primitive int maps.",
+      "plan": "CPU + GPU OWNERSHIP\n1. Partition into CPU-owned and GPU-owned shards.\n2. Publish one common immutable input / field epoch.\n3. Run CPU owner tasks and GPU batch pipeline concurrently.\n4. Wait for both; publish; route commands by owner handles.\n5. Migrate only at boundaries; measure to choose the split.\nT ≈ max(Tcpu,Tgpu) + transfer + join.\nThis is not automatically optimal utilization.",
+      "status": "Integration recipe · not executable language port"
+    }
+  },
+  "C#": {
+    "multi": {
+      "file": "implementations/parallel/magiccontainer-cs-multi.md",
+      "detail": "Partition owner tasks. Keep each mutation on its owner; join before readers observe new metadata.",
+      "layout": "List<T> has value/reference-dependent storage.",
+      "plan": "OWNER SHARDS + EPOCHS\n1. Allocate p private Magic Containers; reserve capacities.\n2. Route handles as (owner, slot, generation).\n3. Freeze shared fields; dispatch independent shard work.\n4. Apply owner-only edits; reject stale generations.\n5. Join every worker before publishing the epoch.\nO(n+b) work; ideal O((n+b)/p) compute + routing/join.\nOne shared pool instead has O(b) serial owner commit.",
+      "status": "Integration recipe · not executable language port"
+    },
+    "gpu": {
+      "file": "implementations/parallel/magiccontainer-cs-gpu.md",
+      "detail": "Use explicitly laid-out numeric buffers and a GPU API binding. Managed references stay host-side.",
+      "layout": "List<T> has value/reference-dependent storage.",
+      "plan": "DEVICE-RESIDENT BATCH PIPELINE\n1. Flatten payloads; allocate two states, ID maps and free IDs.\n2. Update old state; mark survivors without mutating readers.\n3. Prefix scan + scatter; repair live ID-to-dense mappings.\n4. Invalidate deaths; advance generation or retire exhausted IDs.\n5. Recycle/spawn within capacity; publish after dispatch boundaries.\nO(n+b) work; ideal O((n+b)/P + log n) plus GPU overhead.\nThe separate-free-stack variant uses INVALID + generation,\nnot the full-permutation raw-ID membership test.",
+      "status": "Integration recipe · not executable language port"
+    },
+    "hybrid": {
+      "file": "implementations/parallel/magiccontainer-cs-hybrid.md",
+      "detail": "Partition owner tasks. Keep each mutation on its owner; join before readers observe new metadata.\n\nUse explicitly laid-out numeric buffers and a GPU API binding. Managed references stay host-side.",
+      "layout": "List<T> has value/reference-dependent storage.",
+      "plan": "CPU + GPU OWNERSHIP\n1. Partition into CPU-owned and GPU-owned shards.\n2. Publish one common immutable input / field epoch.\n3. Run CPU owner tasks and GPU batch pipeline concurrently.\n4. Wait for both; publish; route commands by owner handles.\n5. Migrate only at boundaries; measure to choose the split.\nT ≈ max(Tcpu,Tgpu) + transfer + join.\nThis is not automatically optimal utilization.",
+      "status": "Integration recipe · not executable language port"
+    }
+  },
+  "Kotlin": {
+    "multi": {
+      "file": "implementations/parallel/magiccontainer-kt-multi.md",
+      "detail": "Use a bounded execution pool. Coroutines alone do not guarantee parallel computation; confine each mutable pool to an owner.",
+      "layout": "JVM generic payloads, primitive IntArray maps.",
+      "plan": "OWNER SHARDS + EPOCHS\n1. Allocate p private Magic Containers; reserve capacities.\n2. Route handles as (owner, slot, generation).\n3. Freeze shared fields; dispatch independent shard work.\n4. Apply owner-only edits; reject stale generations.\n5. Join every worker before publishing the epoch.\nO(n+b) work; ideal O((n+b)/p) compute + routing/join.\nOne shared pool instead has O(b) serial owner commit.",
+      "status": "Integration recipe · not executable language port"
+    },
+    "gpu": {
+      "file": "implementations/parallel/magiccontainer-kt-gpu.md",
+      "detail": "Use a platform-specific native GPU bridge and flattened primitive columns.",
+      "layout": "JVM generic payloads, primitive IntArray maps.",
+      "plan": "DEVICE-RESIDENT BATCH PIPELINE\n1. Flatten payloads; allocate two states, ID maps and free IDs.\n2. Update old state; mark survivors without mutating readers.\n3. Prefix scan + scatter; repair live ID-to-dense mappings.\n4. Invalidate deaths; advance generation or retire exhausted IDs.\n5. Recycle/spawn within capacity; publish after dispatch boundaries.\nO(n+b) work; ideal O((n+b)/P + log n) plus GPU overhead.\nThe separate-free-stack variant uses INVALID + generation,\nnot the full-permutation raw-ID membership test.",
+      "status": "Integration recipe · not executable language port"
+    },
+    "hybrid": {
+      "file": "implementations/parallel/magiccontainer-kt-hybrid.md",
+      "detail": "Use a bounded execution pool. Coroutines alone do not guarantee parallel computation; confine each mutable pool to an owner.\n\nUse a platform-specific native GPU bridge and flattened primitive columns.",
+      "layout": "JVM generic payloads, primitive IntArray maps.",
+      "plan": "CPU + GPU OWNERSHIP\n1. Partition into CPU-owned and GPU-owned shards.\n2. Publish one common immutable input / field epoch.\n3. Run CPU owner tasks and GPU batch pipeline concurrently.\n4. Wait for both; publish; route commands by owner handles.\n5. Migrate only at boundaries; measure to choose the split.\nT ≈ max(Tcpu,Tgpu) + transfer + join.\nThis is not automatically optimal utilization.",
+      "status": "Integration recipe · not executable language port"
+    }
+  },
+  "Swift": {
+    "multi": {
+      "file": "implementations/parallel/magiccontainer-swift-multi.md",
+      "detail": "Assign each pool to a task/owner. Avoid concurrent Array mutation; snapshots can add O(n) copies.",
+      "layout": "Reference-owned pool; Array copy-on-write matters.",
+      "plan": "OWNER SHARDS + EPOCHS\n1. Allocate p private Magic Containers; reserve capacities.\n2. Route handles as (owner, slot, generation).\n3. Freeze shared fields; dispatch independent shard work.\n4. Apply owner-only edits; reject stale generations.\n5. Join every worker before publishing the epoch.\nO(n+b) work; ideal O((n+b)/p) compute + routing/join.\nOne shared pool instead has O(b) serial owner commit.",
+      "status": "Integration recipe · not executable language port"
+    },
+    "gpu": {
+      "file": "implementations/parallel/magiccontainer-swift-gpu.md",
+      "detail": "Encode numeric buffers with explicit layout. Swift ownership metadata stays on the host.",
+      "layout": "Reference-owned pool; Array copy-on-write matters.",
+      "plan": "DEVICE-RESIDENT BATCH PIPELINE\n1. Flatten payloads; allocate two states, ID maps and free IDs.\n2. Update old state; mark survivors without mutating readers.\n3. Prefix scan + scatter; repair live ID-to-dense mappings.\n4. Invalidate deaths; advance generation or retire exhausted IDs.\n5. Recycle/spawn within capacity; publish after dispatch boundaries.\nO(n+b) work; ideal O((n+b)/P + log n) plus GPU overhead.\nThe separate-free-stack variant uses INVALID + generation,\nnot the full-permutation raw-ID membership test.",
+      "status": "Integration recipe · not executable language port"
+    },
+    "hybrid": {
+      "file": "implementations/parallel/magiccontainer-swift-hybrid.md",
+      "detail": "Assign each pool to a task/owner. Avoid concurrent Array mutation; snapshots can add O(n) copies.\n\nEncode numeric buffers with explicit layout. Swift ownership metadata stays on the host.",
+      "layout": "Reference-owned pool; Array copy-on-write matters.",
+      "plan": "CPU + GPU OWNERSHIP\n1. Partition into CPU-owned and GPU-owned shards.\n2. Publish one common immutable input / field epoch.\n3. Run CPU owner tasks and GPU batch pipeline concurrently.\n4. Wait for both; publish; route commands by owner handles.\n5. Migrate only at boundaries; measure to choose the split.\nT ≈ max(Tcpu,Tgpu) + transfer + join.\nThis is not automatically optimal utilization.",
+      "status": "Integration recipe · not executable language port"
+    }
+  },
+  "Nim": {
+    "multi": {
+      "file": "implementations/parallel/magic_container-nim-multi.md",
+      "detail": "Choose an explicit thread/process ownership model; never concurrently resize shared sequences. Route structural edits to owners.",
+      "layout": "Reference-owned generic sequences.",
+      "plan": "OWNER SHARDS + EPOCHS\n1. Allocate p private Magic Containers; reserve capacities.\n2. Route handles as (owner, slot, generation).\n3. Freeze shared fields; dispatch independent shard work.\n4. Apply owner-only edits; reject stale generations.\n5. Join every worker before publishing the epoch.\nO(n+b) work; ideal O((n+b)/p) compute + routing/join.\nOne shared pool instead has O(b) serial owner commit.",
+      "status": "Integration recipe · not executable language port"
+    },
+    "gpu": {
+      "file": "implementations/parallel/magic_container-nim-gpu.md",
+      "detail": "Marshal unboxed numeric fields through a native GPU API; keep runtime ownership separate.",
+      "layout": "Reference-owned generic sequences.",
+      "plan": "DEVICE-RESIDENT BATCH PIPELINE\n1. Flatten payloads; allocate two states, ID maps and free IDs.\n2. Update old state; mark survivors without mutating readers.\n3. Prefix scan + scatter; repair live ID-to-dense mappings.\n4. Invalidate deaths; advance generation or retire exhausted IDs.\n5. Recycle/spawn within capacity; publish after dispatch boundaries.\nO(n+b) work; ideal O((n+b)/P + log n) plus GPU overhead.\nThe separate-free-stack variant uses INVALID + generation,\nnot the full-permutation raw-ID membership test.",
+      "status": "Integration recipe · not executable language port"
+    },
+    "hybrid": {
+      "file": "implementations/parallel/magic_container-nim-hybrid.md",
+      "detail": "Choose an explicit thread/process ownership model; never concurrently resize shared sequences. Route structural edits to owners.\n\nMarshal unboxed numeric fields through a native GPU API; keep runtime ownership separate.",
+      "layout": "Reference-owned generic sequences.",
+      "plan": "CPU + GPU OWNERSHIP\n1. Partition into CPU-owned and GPU-owned shards.\n2. Publish one common immutable input / field epoch.\n3. Run CPU owner tasks and GPU batch pipeline concurrently.\n4. Wait for both; publish; route commands by owner handles.\n5. Migrate only at boundaries; measure to choose the split.\nT ≈ max(Tcpu,Tgpu) + transfer + join.\nThis is not automatically optimal utilization.",
+      "status": "Integration recipe · not executable language port"
+    }
+  },
+  "Haskell": {
+    "multi": {
+      "file": "implementations/parallel/magiccontainer-hs-multi.md",
+      "detail": "Give each mutable pool one worker. Join IO tasks; account for laziness, asynchronous exceptions and synchronization.",
+      "layout": "Mutable IO arrays, not persistent storage.",
+      "plan": "OWNER SHARDS + EPOCHS\n1. Allocate p private Magic Containers; reserve capacities.\n2. Route handles as (owner, slot, generation).\n3. Freeze shared fields; dispatch independent shard work.\n4. Apply owner-only edits; reject stale generations.\n5. Join every worker before publishing the epoch.\nO(n+b) work; ideal O((n+b)/p) compute + routing/join.\nOne shared pool instead has O(b) serial owner commit.",
+      "status": "Integration recipe · not executable language port"
+    },
+    "gpu": {
+      "file": "implementations/parallel/magiccontainer-hs-gpu.md",
+      "detail": "A foreign GPU bridge owns materialized numeric buffers. Boxed lazy values are not device records.",
+      "layout": "Mutable IO arrays, not persistent storage.",
+      "plan": "DEVICE-RESIDENT BATCH PIPELINE\n1. Flatten payloads; allocate two states, ID maps and free IDs.\n2. Update old state; mark survivors without mutating readers.\n3. Prefix scan + scatter; repair live ID-to-dense mappings.\n4. Invalidate deaths; advance generation or retire exhausted IDs.\n5. Recycle/spawn within capacity; publish after dispatch boundaries.\nO(n+b) work; ideal O((n+b)/P + log n) plus GPU overhead.\nThe separate-free-stack variant uses INVALID + generation,\nnot the full-permutation raw-ID membership test.",
+      "status": "Integration recipe · not executable language port"
+    },
+    "hybrid": {
+      "file": "implementations/parallel/magiccontainer-hs-hybrid.md",
+      "detail": "Give each mutable pool one worker. Join IO tasks; account for laziness, asynchronous exceptions and synchronization.\n\nA foreign GPU bridge owns materialized numeric buffers. Boxed lazy values are not device records.",
+      "layout": "Mutable IO arrays, not persistent storage.",
+      "plan": "CPU + GPU OWNERSHIP\n1. Partition into CPU-owned and GPU-owned shards.\n2. Publish one common immutable input / field epoch.\n3. Run CPU owner tasks and GPU batch pipeline concurrently.\n4. Wait for both; publish; route commands by owner handles.\n5. Migrate only at boundaries; measure to choose the split.\nT ≈ max(Tcpu,Tgpu) + transfer + join.\nThis is not automatically optimal utilization.",
+      "status": "Integration recipe · not executable language port"
+    }
+  },
+  "Python": {
+    "multi": {
+      "file": "implementations/parallel/magic_container-py-multi.md",
+      "detail": "The process-pool example obtains CPU parallelism without assuming a GIL-free interpreter. Serialize coarse work, not one object per task. Optional free-threaded builds and native numeric kernels need separate validation.",
+      "layout": "Generic objects; list payloads contain references.",
+      "plan": "OWNER SHARDS + EPOCHS\n1. Allocate p private Magic Containers; reserve capacities.\n2. Route handles as (owner, slot, generation).\n3. Freeze shared fields; dispatch independent shard work.\n4. Apply owner-only edits; reject stale generations.\n5. Join every worker before publishing the epoch.\nO(n+b) work; ideal O((n+b)/p) compute + routing/join.\nOne shared pool instead has O(b) serial owner commit.",
+      "status": "Integration recipe · not executable language port",
+      "implementationFile": "implementations/parallel/python_processes.py",
+      "executionStatus": "EXECUTED · PROCESS-OWNED PYTHON EXAMPLE",
+      "run": "python3 implementations/parallel/python_processes.py",
+      "executed": true
+    },
+    "gpu": {
+      "file": "implementations/parallel/magic_container-py-gpu.md",
+      "detail": "Flatten numeric buffers through a GPU provider. Python objects and lists are host metadata, not shader payloads.",
+      "layout": "Generic objects; list payloads contain references.",
+      "plan": "DEVICE-RESIDENT BATCH PIPELINE\n1. Flatten payloads; allocate two states, ID maps and free IDs.\n2. Update old state; mark survivors without mutating readers.\n3. Prefix scan + scatter; repair live ID-to-dense mappings.\n4. Invalidate deaths; advance generation or retire exhausted IDs.\n5. Recycle/spawn within capacity; publish after dispatch boundaries.\nO(n+b) work; ideal O((n+b)/P + log n) plus GPU overhead.\nThe separate-free-stack variant uses INVALID + generation,\nnot the full-permutation raw-ID membership test.",
+      "status": "Integration recipe · not executable language port"
+    },
+    "hybrid": {
+      "file": "implementations/parallel/magic_container-py-hybrid.md",
+      "detail": "The process-pool example obtains CPU parallelism without assuming a GIL-free interpreter. Serialize coarse work, not one object per task. Optional free-threaded builds and native numeric kernels need separate validation.\n\nFlatten numeric buffers through a GPU provider. Python objects and lists are host metadata, not shader payloads.",
+      "layout": "Generic objects; list payloads contain references.",
+      "plan": "CPU + GPU OWNERSHIP\n1. Partition into CPU-owned and GPU-owned shards.\n2. Publish one common immutable input / field epoch.\n3. Run CPU owner tasks and GPU batch pipeline concurrently.\n4. Wait for both; publish; route commands by owner handles.\n5. Migrate only at boundaries; measure to choose the split.\nT ≈ max(Tcpu,Tgpu) + transfer + join.\nThis is not automatically optimal utilization.",
+      "status": "Integration recipe · not executable language port"
+    }
+  },
+  "JavaScript": {
+    "multi": {
+      "file": "implementations/parallel/magic_container-js-multi.md",
+      "detail": "The implemented browser engine uses persistent Web Workers with disjoint pools, message protocols and transferable rendering buffers. Include owner/shard in handles.",
+      "layout": "Typed index arrays; generic Array references.",
+      "plan": "OWNER SHARDS + EPOCHS\n1. Allocate p private Magic Containers; reserve capacities.\n2. Route handles as (owner, slot, generation).\n3. Freeze shared fields; dispatch independent shard work.\n4. Apply owner-only edits; reject stale generations.\n5. Join every worker before publishing the epoch.\nO(n+b) work; ideal O((n+b)/p) compute + routing/join.\nOne shared pool instead has O(b) serial owner commit.",
+      "status": "Integration recipe · not executable language port",
+      "implementationFile": "lab/src/cpu-engine.js",
+      "executionStatus": "EXECUTED · BROWSER WORKER SCHEDULER",
+      "run": "Open the laboratory; choose CPU and two or more workers.",
+      "executed": true
+    },
+    "gpu": {
+      "file": "implementations/parallel/magic_container-js-gpu.md",
+      "detail": "The implemented WebGPU engine uses WGSL and device-owned buffers. WebGL2 is a fixed-slot compatibility path, not the same container.",
+      "layout": "Typed index arrays; generic Array references.",
+      "plan": "DEVICE-RESIDENT BATCH PIPELINE\n1. Flatten payloads; allocate two states, ID maps and free IDs.\n2. Update old state; mark survivors without mutating readers.\n3. Prefix scan + scatter; repair live ID-to-dense mappings.\n4. Invalidate deaths; advance generation or retire exhausted IDs.\n5. Recycle/spawn within capacity; publish after dispatch boundaries.\nO(n+b) work; ideal O((n+b)/P + log n) plus GPU overhead.\nThe separate-free-stack variant uses INVALID + generation,\nnot the full-permutation raw-ID membership test.",
+      "status": "Integration recipe · not executable language port",
+      "implementationFile": "lab/src/gpu-engine.js",
+      "executionStatus": "IMPLEMENTED · WEBGPU HOST / NOT EXECUTED HERE",
+      "run": "Open the laboratory; choose WebGPU. Requires a browser-provided adapter.",
+      "executed": false
+    },
+    "hybrid": {
+      "file": "implementations/parallel/magic_container-js-hybrid.md",
+      "detail": "The implemented browser engine uses persistent Web Workers with disjoint pools, message protocols and transferable rendering buffers. Include owner/shard in handles.\n\nThe implemented WebGPU engine uses WGSL and device-owned buffers. WebGL2 is a fixed-slot compatibility path, not the same container.",
+      "layout": "Typed index arrays; generic Array references.",
+      "plan": "CPU + GPU OWNERSHIP\n1. Partition into CPU-owned and GPU-owned shards.\n2. Publish one common immutable input / field epoch.\n3. Run CPU owner tasks and GPU batch pipeline concurrently.\n4. Wait for both; publish; route commands by owner handles.\n5. Migrate only at boundaries; measure to choose the split.\nT ≈ max(Tcpu,Tgpu) + transfer + join.\nThis is not automatically optimal utilization.",
+      "status": "Integration recipe · not executable language port",
+      "implementationFile": "lab/src/hybrid-engine.js",
+      "executionStatus": "EXECUTED WITH WEBGL2 + CPU · WEBGPU BRANCH UNTESTED",
+      "run": "Open the laboratory; choose CPU + GPU. See the live backend badge.",
+      "executed": true
+    }
+  },
+  "TypeScript": {
+    "multi": {
+      "file": "implementations/parallel/magic_container-ts-multi.md",
+      "detail": "Use the JavaScript worker protocol with typed messages and explicit transferred-buffer ownership. Validate runtime inputs too.",
+      "layout": "Annotations do not change JavaScript memory layout.",
+      "plan": "OWNER SHARDS + EPOCHS\n1. Allocate p private Magic Containers; reserve capacities.\n2. Route handles as (owner, slot, generation).\n3. Freeze shared fields; dispatch independent shard work.\n4. Apply owner-only edits; reject stale generations.\n5. Join every worker before publishing the epoch.\nO(n+b) work; ideal O((n+b)/p) compute + routing/join.\nOne shared pool instead has O(b) serial owner commit.",
+      "status": "Integration recipe · not executable language port"
+    },
+    "gpu": {
+      "file": "implementations/parallel/magic_container-ts-gpu.md",
+      "detail": "Use the JavaScript GPU host design and WGSL kernels. The shader is not TypeScript.",
+      "layout": "Annotations do not change JavaScript memory layout.",
+      "plan": "DEVICE-RESIDENT BATCH PIPELINE\n1. Flatten payloads; allocate two states, ID maps and free IDs.\n2. Update old state; mark survivors without mutating readers.\n3. Prefix scan + scatter; repair live ID-to-dense mappings.\n4. Invalidate deaths; advance generation or retire exhausted IDs.\n5. Recycle/spawn within capacity; publish after dispatch boundaries.\nO(n+b) work; ideal O((n+b)/P + log n) plus GPU overhead.\nThe separate-free-stack variant uses INVALID + generation,\nnot the full-permutation raw-ID membership test.",
+      "status": "Integration recipe · not executable language port"
+    },
+    "hybrid": {
+      "file": "implementations/parallel/magic_container-ts-hybrid.md",
+      "detail": "Use the JavaScript worker protocol with typed messages and explicit transferred-buffer ownership. Validate runtime inputs too.\n\nUse the JavaScript GPU host design and WGSL kernels. The shader is not TypeScript.",
+      "layout": "Annotations do not change JavaScript memory layout.",
+      "plan": "CPU + GPU OWNERSHIP\n1. Partition into CPU-owned and GPU-owned shards.\n2. Publish one common immutable input / field epoch.\n3. Run CPU owner tasks and GPU batch pipeline concurrently.\n4. Wait for both; publish; route commands by owner handles.\n5. Migrate only at boundaries; measure to choose the split.\nT ≈ max(Tcpu,Tgpu) + transfer + join.\nThis is not automatically optimal utilization.",
+      "status": "Integration recipe · not executable language port"
+    }
+  },
+  "Ruby": {
+    "multi": {
+      "file": "implementations/parallel/magic_container-rb-multi.md",
+      "detail": "Use isolated processes/owners or a native numeric backend rather than assuming CPU-bound Ruby threads scale.",
+      "layout": "Arrays of boxed Ruby objects.",
+      "plan": "OWNER SHARDS + EPOCHS\n1. Allocate p private Magic Containers; reserve capacities.\n2. Route handles as (owner, slot, generation).\n3. Freeze shared fields; dispatch independent shard work.\n4. Apply owner-only edits; reject stale generations.\n5. Join every worker before publishing the epoch.\nO(n+b) work; ideal O((n+b)/p) compute + routing/join.\nOne shared pool instead has O(b) serial owner commit.",
+      "status": "Integration recipe · not executable language port"
+    },
+    "gpu": {
+      "file": "implementations/parallel/magic_container-rb-gpu.md",
+      "detail": "Marshal numerical buffers through a native API. The reference Ruby port is not a kernel.",
+      "layout": "Arrays of boxed Ruby objects.",
+      "plan": "DEVICE-RESIDENT BATCH PIPELINE\n1. Flatten payloads; allocate two states, ID maps and free IDs.\n2. Update old state; mark survivors without mutating readers.\n3. Prefix scan + scatter; repair live ID-to-dense mappings.\n4. Invalidate deaths; advance generation or retire exhausted IDs.\n5. Recycle/spawn within capacity; publish after dispatch boundaries.\nO(n+b) work; ideal O((n+b)/P + log n) plus GPU overhead.\nThe separate-free-stack variant uses INVALID + generation,\nnot the full-permutation raw-ID membership test.",
+      "status": "Integration recipe · not executable language port"
+    },
+    "hybrid": {
+      "file": "implementations/parallel/magic_container-rb-hybrid.md",
+      "detail": "Use isolated processes/owners or a native numeric backend rather than assuming CPU-bound Ruby threads scale.\n\nMarshal numerical buffers through a native API. The reference Ruby port is not a kernel.",
+      "layout": "Arrays of boxed Ruby objects.",
+      "plan": "CPU + GPU OWNERSHIP\n1. Partition into CPU-owned and GPU-owned shards.\n2. Publish one common immutable input / field epoch.\n3. Run CPU owner tasks and GPU batch pipeline concurrently.\n4. Wait for both; publish; route commands by owner handles.\n5. Migrate only at boundaries; measure to choose the split.\nT ≈ max(Tcpu,Tgpu) + transfer + join.\nThis is not automatically optimal utilization.",
+      "status": "Integration recipe · not executable language port"
+    }
+  },
+  "PHP": {
+    "multi": {
+      "file": "implementations/parallel/magic_container-php-multi.md",
+      "detail": "Use independent worker processes and coarse batches. Copying/serialization costs make this a semantic port, not an unboxed-array benchmark.",
+      "layout": "PHP arrays are ordered hash tables.",
+      "plan": "OWNER SHARDS + EPOCHS\n1. Allocate p private Magic Containers; reserve capacities.\n2. Route handles as (owner, slot, generation).\n3. Freeze shared fields; dispatch independent shard work.\n4. Apply owner-only edits; reject stale generations.\n5. Join every worker before publishing the epoch.\nO(n+b) work; ideal O((n+b)/p) compute + routing/join.\nOne shared pool instead has O(b) serial owner commit.",
+      "status": "Integration recipe · not executable language port"
+    },
+    "gpu": {
+      "file": "implementations/parallel/magic_container-php-gpu.md",
+      "detail": "A native extension/service must own GPU buffers. PHP associative arrays cannot be uploaded as a device pool.",
+      "layout": "PHP arrays are ordered hash tables.",
+      "plan": "DEVICE-RESIDENT BATCH PIPELINE\n1. Flatten payloads; allocate two states, ID maps and free IDs.\n2. Update old state; mark survivors without mutating readers.\n3. Prefix scan + scatter; repair live ID-to-dense mappings.\n4. Invalidate deaths; advance generation or retire exhausted IDs.\n5. Recycle/spawn within capacity; publish after dispatch boundaries.\nO(n+b) work; ideal O((n+b)/P + log n) plus GPU overhead.\nThe separate-free-stack variant uses INVALID + generation,\nnot the full-permutation raw-ID membership test.",
+      "status": "Integration recipe · not executable language port"
+    },
+    "hybrid": {
+      "file": "implementations/parallel/magic_container-php-hybrid.md",
+      "detail": "Use independent worker processes and coarse batches. Copying/serialization costs make this a semantic port, not an unboxed-array benchmark.\n\nA native extension/service must own GPU buffers. PHP associative arrays cannot be uploaded as a device pool.",
+      "layout": "PHP arrays are ordered hash tables.",
+      "plan": "CPU + GPU OWNERSHIP\n1. Partition into CPU-owned and GPU-owned shards.\n2. Publish one common immutable input / field epoch.\n3. Run CPU owner tasks and GPU batch pipeline concurrently.\n4. Wait for both; publish; route commands by owner handles.\n5. Migrate only at boundaries; measure to choose the split.\nT ≈ max(Tcpu,Tgpu) + transfer + join.\nThis is not automatically optimal utilization.",
+      "status": "Integration recipe · not executable language port"
+    }
+  },
+  "Lua": {
+    "multi": {
+      "file": "implementations/parallel/magic_container-lua-multi.md",
+      "detail": "Use isolated Lua states or native owned pools. Do not share a mutable Lua table across host threads without a separate synchronization design.",
+      "layout": "Zero-based public IDs; translated internal indexing.",
+      "plan": "OWNER SHARDS + EPOCHS\n1. Allocate p private Magic Containers; reserve capacities.\n2. Route handles as (owner, slot, generation).\n3. Freeze shared fields; dispatch independent shard work.\n4. Apply owner-only edits; reject stale generations.\n5. Join every worker before publishing the epoch.\nO(n+b) work; ideal O((n+b)/p) compute + routing/join.\nOne shared pool instead has O(b) serial owner commit.",
+      "status": "Integration recipe · not executable language port"
+    },
+    "gpu": {
+      "file": "implementations/parallel/magic_container-lua-gpu.md",
+      "detail": "Use the embedding host’s GPU API and numeric buffers, not table graphs.",
+      "layout": "Zero-based public IDs; translated internal indexing.",
+      "plan": "DEVICE-RESIDENT BATCH PIPELINE\n1. Flatten payloads; allocate two states, ID maps and free IDs.\n2. Update old state; mark survivors without mutating readers.\n3. Prefix scan + scatter; repair live ID-to-dense mappings.\n4. Invalidate deaths; advance generation or retire exhausted IDs.\n5. Recycle/spawn within capacity; publish after dispatch boundaries.\nO(n+b) work; ideal O((n+b)/P + log n) plus GPU overhead.\nThe separate-free-stack variant uses INVALID + generation,\nnot the full-permutation raw-ID membership test.",
+      "status": "Integration recipe · not executable language port"
+    },
+    "hybrid": {
+      "file": "implementations/parallel/magic_container-lua-hybrid.md",
+      "detail": "Use isolated Lua states or native owned pools. Do not share a mutable Lua table across host threads without a separate synchronization design.\n\nUse the embedding host’s GPU API and numeric buffers, not table graphs.",
+      "layout": "Zero-based public IDs; translated internal indexing.",
+      "plan": "CPU + GPU OWNERSHIP\n1. Partition into CPU-owned and GPU-owned shards.\n2. Publish one common immutable input / field epoch.\n3. Run CPU owner tasks and GPU batch pipeline concurrently.\n4. Wait for both; publish; route commands by owner handles.\n5. Migrate only at boundaries; measure to choose the split.\nT ≈ max(Tcpu,Tgpu) + transfer + join.\nThis is not automatically optimal utilization.",
+      "status": "Integration recipe · not executable language port"
+    }
+  },
+  "Julia": {
+    "multi": {
+      "file": "implementations/parallel/magic_container-jl-multi.md",
+      "detail": "Partition whole pools or numeric ranges into owner tasks. Keep structural edits outside concurrent loops.",
+      "layout": "Zero-based IDs translated to one-based arrays.",
+      "plan": "OWNER SHARDS + EPOCHS\n1. Allocate p private Magic Containers; reserve capacities.\n2. Route handles as (owner, slot, generation).\n3. Freeze shared fields; dispatch independent shard work.\n4. Apply owner-only edits; reject stale generations.\n5. Join every worker before publishing the epoch.\nO(n+b) work; ideal O((n+b)/p) compute + routing/join.\nOne shared pool instead has O(b) serial owner commit.",
+      "status": "Integration recipe · not executable language port"
+    },
+    "gpu": {
+      "file": "implementations/parallel/magic_container-jl-gpu.md",
+      "detail": "Use a numeric GPU array/kernel provider. A host allocator is not replaced by a device allocator automatically.",
+      "layout": "Zero-based IDs translated to one-based arrays.",
+      "plan": "DEVICE-RESIDENT BATCH PIPELINE\n1. Flatten payloads; allocate two states, ID maps and free IDs.\n2. Update old state; mark survivors without mutating readers.\n3. Prefix scan + scatter; repair live ID-to-dense mappings.\n4. Invalidate deaths; advance generation or retire exhausted IDs.\n5. Recycle/spawn within capacity; publish after dispatch boundaries.\nO(n+b) work; ideal O((n+b)/P + log n) plus GPU overhead.\nThe separate-free-stack variant uses INVALID + generation,\nnot the full-permutation raw-ID membership test.",
+      "status": "Integration recipe · not executable language port"
+    },
+    "hybrid": {
+      "file": "implementations/parallel/magic_container-jl-hybrid.md",
+      "detail": "Partition whole pools or numeric ranges into owner tasks. Keep structural edits outside concurrent loops.\n\nUse a numeric GPU array/kernel provider. A host allocator is not replaced by a device allocator automatically.",
+      "layout": "Zero-based IDs translated to one-based arrays.",
+      "plan": "CPU + GPU OWNERSHIP\n1. Partition into CPU-owned and GPU-owned shards.\n2. Publish one common immutable input / field epoch.\n3. Run CPU owner tasks and GPU batch pipeline concurrently.\n4. Wait for both; publish; route commands by owner handles.\n5. Migrate only at boundaries; measure to choose the split.\nT ≈ max(Tcpu,Tgpu) + transfer + join.\nThis is not automatically optimal utilization.",
+      "status": "Integration recipe · not executable language port"
+    }
+  },
+  "R": {
+    "multi": {
+      "file": "implementations/parallel/magic_container-r-multi.md",
+      "detail": "Use process-owned pools or a native backend. Include serialization and copy costs; logical array operations are not guaranteed physical O(1) mutations.",
+      "layout": "Copy-on-modify may dominate logical O(1) edits.",
+      "plan": "OWNER SHARDS + EPOCHS\n1. Allocate p private Magic Containers; reserve capacities.\n2. Route handles as (owner, slot, generation).\n3. Freeze shared fields; dispatch independent shard work.\n4. Apply owner-only edits; reject stale generations.\n5. Join every worker before publishing the epoch.\nO(n+b) work; ideal O((n+b)/p) compute + routing/join.\nOne shared pool instead has O(b) serial owner commit.",
+      "status": "Integration recipe · not executable language port"
+    },
+    "gpu": {
+      "file": "implementations/parallel/magic_container-r-gpu.md",
+      "detail": "Use a native numeric buffer bridge, not the semantic R list layout.",
+      "layout": "Copy-on-modify may dominate logical O(1) edits.",
+      "plan": "DEVICE-RESIDENT BATCH PIPELINE\n1. Flatten payloads; allocate two states, ID maps and free IDs.\n2. Update old state; mark survivors without mutating readers.\n3. Prefix scan + scatter; repair live ID-to-dense mappings.\n4. Invalidate deaths; advance generation or retire exhausted IDs.\n5. Recycle/spawn within capacity; publish after dispatch boundaries.\nO(n+b) work; ideal O((n+b)/P + log n) plus GPU overhead.\nThe separate-free-stack variant uses INVALID + generation,\nnot the full-permutation raw-ID membership test.",
+      "status": "Integration recipe · not executable language port"
+    },
+    "hybrid": {
+      "file": "implementations/parallel/magic_container-r-hybrid.md",
+      "detail": "Use process-owned pools or a native backend. Include serialization and copy costs; logical array operations are not guaranteed physical O(1) mutations.\n\nUse a native numeric buffer bridge, not the semantic R list layout.",
+      "layout": "Copy-on-modify may dominate logical O(1) edits.",
+      "plan": "CPU + GPU OWNERSHIP\n1. Partition into CPU-owned and GPU-owned shards.\n2. Publish one common immutable input / field epoch.\n3. Run CPU owner tasks and GPU batch pipeline concurrently.\n4. Wait for both; publish; route commands by owner handles.\n5. Migrate only at boundaries; measure to choose the split.\nT ≈ max(Tcpu,Tgpu) + transfer + join.\nThis is not automatically optimal utilization.",
+      "status": "Integration recipe · not executable language port"
+    }
+  },
+  "Dart": {
+    "multi": {
+      "file": "implementations/parallel/magic_container-dart-multi.md",
+      "detail": "Use isolated owner workers and message passing. Transferring numeric buffers differs from sharing mutable objects.",
+      "layout": "Zero-based IDs and mutable generic lists.",
+      "plan": "OWNER SHARDS + EPOCHS\n1. Allocate p private Magic Containers; reserve capacities.\n2. Route handles as (owner, slot, generation).\n3. Freeze shared fields; dispatch independent shard work.\n4. Apply owner-only edits; reject stale generations.\n5. Join every worker before publishing the epoch.\nO(n+b) work; ideal O((n+b)/p) compute + routing/join.\nOne shared pool instead has O(b) serial owner commit.",
+      "status": "Integration recipe · not executable language port"
+    },
+    "gpu": {
+      "file": "implementations/parallel/magic_container-dart-gpu.md",
+      "detail": "Use a platform-native GPU bridge with explicit numeric layouts and completion.",
+      "layout": "Zero-based IDs and mutable generic lists.",
+      "plan": "DEVICE-RESIDENT BATCH PIPELINE\n1. Flatten payloads; allocate two states, ID maps and free IDs.\n2. Update old state; mark survivors without mutating readers.\n3. Prefix scan + scatter; repair live ID-to-dense mappings.\n4. Invalidate deaths; advance generation or retire exhausted IDs.\n5. Recycle/spawn within capacity; publish after dispatch boundaries.\nO(n+b) work; ideal O((n+b)/P + log n) plus GPU overhead.\nThe separate-free-stack variant uses INVALID + generation,\nnot the full-permutation raw-ID membership test.",
+      "status": "Integration recipe · not executable language port"
+    },
+    "hybrid": {
+      "file": "implementations/parallel/magic_container-dart-hybrid.md",
+      "detail": "Use isolated owner workers and message passing. Transferring numeric buffers differs from sharing mutable objects.\n\nUse a platform-native GPU bridge with explicit numeric layouts and completion.",
+      "layout": "Zero-based IDs and mutable generic lists.",
+      "plan": "CPU + GPU OWNERSHIP\n1. Partition into CPU-owned and GPU-owned shards.\n2. Publish one common immutable input / field epoch.\n3. Run CPU owner tasks and GPU batch pipeline concurrently.\n4. Wait for both; publish; route commands by owner handles.\n5. Migrate only at boundaries; measure to choose the split.\nT ≈ max(Tcpu,Tgpu) + transfer + join.\nThis is not automatically optimal utilization.",
+      "status": "Integration recipe · not executable language port"
+    }
+  },
+  "OCaml": {
+    "multi": {
+      "file": "implementations/parallel/magic_container-ml-multi.md",
+      "detail": "Use domains/processes with exclusive pool ownership supported by the chosen runtime. Publish through explicit synchronization.",
+      "layout": "Generic arrays contain runtime values.",
+      "plan": "OWNER SHARDS + EPOCHS\n1. Allocate p private Magic Containers; reserve capacities.\n2. Route handles as (owner, slot, generation).\n3. Freeze shared fields; dispatch independent shard work.\n4. Apply owner-only edits; reject stale generations.\n5. Join every worker before publishing the epoch.\nO(n+b) work; ideal O((n+b)/p) compute + routing/join.\nOne shared pool instead has O(b) serial owner commit.",
+      "status": "Integration recipe · not executable language port"
+    },
+    "gpu": {
+      "file": "implementations/parallel/magic_container-ml-gpu.md",
+      "detail": "Use a native GPU bridge and numeric buffers; arbitrary OCaml values are not device data.",
+      "layout": "Generic arrays contain runtime values.",
+      "plan": "DEVICE-RESIDENT BATCH PIPELINE\n1. Flatten payloads; allocate two states, ID maps and free IDs.\n2. Update old state; mark survivors without mutating readers.\n3. Prefix scan + scatter; repair live ID-to-dense mappings.\n4. Invalidate deaths; advance generation or retire exhausted IDs.\n5. Recycle/spawn within capacity; publish after dispatch boundaries.\nO(n+b) work; ideal O((n+b)/P + log n) plus GPU overhead.\nThe separate-free-stack variant uses INVALID + generation,\nnot the full-permutation raw-ID membership test.",
+      "status": "Integration recipe · not executable language port"
+    },
+    "hybrid": {
+      "file": "implementations/parallel/magic_container-ml-hybrid.md",
+      "detail": "Use domains/processes with exclusive pool ownership supported by the chosen runtime. Publish through explicit synchronization.\n\nUse a native GPU bridge and numeric buffers; arbitrary OCaml values are not device data.",
+      "layout": "Generic arrays contain runtime values.",
+      "plan": "CPU + GPU OWNERSHIP\n1. Partition into CPU-owned and GPU-owned shards.\n2. Publish one common immutable input / field epoch.\n3. Run CPU owner tasks and GPU batch pipeline concurrently.\n4. Wait for both; publish; route commands by owner handles.\n5. Migrate only at boundaries; measure to choose the split.\nT ≈ max(Tcpu,Tgpu) + transfer + join.\nThis is not automatically optimal utilization.",
+      "status": "Integration recipe · not executable language port"
+    }
+  }
+}
