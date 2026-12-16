@@ -108,7 +108,7 @@ window.MAGIC_CPP_GUIDE = {
     }
   ],
   replacement: {
-    title: 'A specialized container, with its own contract.',
+    title: 'Container guarantees',
     text: 'The bare Magic Container cannot fully replace any of these standard containers while preserving its complete guarantees. It can replace an application’s restricted use of a vector, list or integer-key registry when unordered iteration, movable values and pool-issued handles are acceptable. The C++ reference is itself built from three std::vectors.'
   },
   strengths: [

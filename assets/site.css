@@ -267,28 +267,36 @@ html{scroll-padding-top:24px}
 .array-cell.free.highlight{background:#242424}
 #cpp-table tbody tr.selected-container td:first-child{box-shadow:inset 3px 0 #ffffff}
 
-/* Define the collection before introducing its internal mapping. */
-.hero{display:grid;align-items:start;row-gap:28px}
+/* Features and operation costs precede the implementation detail. */
+.hero{display:grid;grid-template-columns:minmax(0,.85fr) minmax(0,1.15fr);align-items:center;column-gap:48px;row-gap:28px;padding-top:40px;padding-bottom:36px}
+.hero .eyebrow{margin-bottom:14px}
 .hero-right{margin-top:0}
-.hero-right>p{font-size:17px;line-height:1.75;color:var(--muted);margin-bottom:0}
-.hero-right>p:first-child{font-size:20px;line-height:1.65;color:var(--text);margin-bottom:16px}
-.hero .hero-use-cases{max-width:42ch;margin:20px 0 0;font-size:16px;line-height:1.75;color:var(--muted)}
-.hero-operations{grid-column:1/-1}
-.hero-operations .complexity-pills{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0;margin:0 0 12px;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
-.hero-operations .complexity-pills a{display:flex;flex-direction:column;align-items:flex-start;gap:4px;border:0;border-radius:0;padding:15px 20px;font-size:14px;color:var(--muted);background:transparent}
-.hero-operations .complexity-pills a+a{border-left:1px solid var(--line)}
-.hero-operations .complexity-pills a:hover{background:#111111;color:var(--text)}
-.hero-operations .complexity-pills b{font:24px/1.2 var(--mono);color:var(--text)}
-.hero-operations small{display:block;font-size:13px;line-height:1.7;max-width:110ch;color:var(--muted)}
-@media(max-width:760px){
-  .hero{row-gap:22px}
-  .hero-right>p:first-child{font-size:18px}
-  .hero-right>p{font-size:16px}
-  .hero .hero-use-cases{max-width:60ch;margin-top:16px}
+.hero-right>p,.hero-right>p:first-child{font-size:18px;line-height:1.65;color:var(--muted);margin:0;max-width:65ch}
+.hero-operations{grid-column:1/-1;min-width:0}
+.hero-operations .complexity-pills{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:0 0 18px}
+.hero-operations .complexity-pills a{display:flex;flex-direction:column;align-items:flex-start;gap:10px;border:1px solid #444444;border-radius:6px;padding:18px;background:#080808;min-width:0}
+.hero-operations .complexity-pills a:hover{background:#141414;border-color:#888888}
+.hero-operations .feature-name{font-size:14px;line-height:1.4;color:#cccccc}
+.hero-operations .complexity-pills b{font:30px/1.2 var(--mono);color:var(--text);letter-spacing:-.035em}
+.hero-operations .complexity-pills .feature-identity b{font-size:26px;line-height:1.385}
+.hero-operations .feature-detail{font-size:13px;line-height:1.55;color:var(--muted);max-width:27ch}
+.hero-traversal{font-size:14px;line-height:1.7;color:var(--muted);margin:0 0 7px}
+.hero-traversal b{color:var(--text);font-weight:550}
+.hero-operations small{display:block;font-size:12px;line-height:1.7;max-width:135ch;color:var(--muted)}
+@media(max-width:900px){
+  .hero{grid-template-columns:1fr;gap:20px;padding-top:30px}
+  .hero-right>p,.hero-right>p:first-child{font-size:17px;max-width:75ch}
+  .hero-operations .complexity-pills{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .hero-operations .feature-detail{max-width:38ch}
 }
 @media(max-width:520px){
-  .hero-operations .complexity-pills{grid-template-columns:repeat(2,minmax(0,1fr))}
-  .hero-operations .complexity-pills a{padding:13px 12px}
-  .hero-operations .complexity-pills a:nth-child(3){border-left:0}
-  .hero-operations .complexity-pills a:nth-child(n+3){border-top:1px solid var(--line)}
+  .hero{row-gap:18px;padding-bottom:30px}
+  .hero-right>p,.hero-right>p:first-child{font-size:16px}
+  .hero-operations .complexity-pills{gap:8px;margin-bottom:15px}
+  .hero-operations .complexity-pills a{gap:8px;padding:14px 12px}
+  .hero-operations .complexity-pills b{font-size:27px}
+  .hero-operations .complexity-pills .feature-identity b{font-size:clamp(18px,4.5vw,21px);line-height:1.543}
+  .hero-operations .feature-name{font-size:13px}
+  .hero-operations .feature-detail{font-size:12px}
+  .hero-traversal{font-size:13px}
 }

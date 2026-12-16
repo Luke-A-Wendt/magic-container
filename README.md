@@ -1,8 +1,10 @@
-# [Magic Container](https://luke-a-wendt.github.io/magic-container/)
+# Magic Container
 
-## Version 1.5.3 — GPU first, adaptive storage
+## Version 1.5.4 — container features and source review
 
-An interactive field guide to a dense container with stable live IDs, qualified O(1) lookup and unordered removal, and O(n) traversal. The **Magic Container demo** uses one editable waterfall model to show a large population being updated, created and removed. The introduction and ID visualizer explain the mechanism before the implementation details.
+A technical guide to a dense container with constant-time insertion into reserved storage, unordered removal, lookup by ID, and stable live IDs. Dense traversal visits n live values in O(n). The opening presents these features before the **Magic Container demo**, a small interactive example, pseudocode and language implementations.
+
+This edition revises the explanation against the original video's transcript and the author's C++ source. The working particle demo, compute selection and adaptive population controller are unchanged from version 1.5.3.
 
 The complete site includes 20 serial language implementations, 60 acceleration integration recipes, 12 data-structure composition families, a practical [C++ container guide](docs/CPP_GUIDE.md), and isolated benchmarks. The C++ guide compares ten standard containers, explains which contracts a Magic Container can replace, and describes where it belongs inside a larger structure.
 
@@ -16,7 +18,7 @@ Start with **Auto compute**, **Auto population ON**, and the **30 FPS** target. 
 
 Four emitters feed the default layout. Hold or drag **Attract**, **Repel**, **Vacuum**, or **Fountain** to pull, push, remove, or create particles. **Edit layout** reveals sources, surfaces, drains, boulders, paddles, and alternate layouts of this same particle model. **Settings** reveals Physics, Population, Compute, Display, and Performance. Pause, step, refill, undo, and fullscreen remain close to the canvas. Reduced-motion preference starts paused.
 
-The learning path is **mechanism → live showcase → algorithm → source → composition → measurement → field guide**. The identity visualizer uses the actual JavaScript reference container. Click a live entry to watch a tail swap repair the inverse mapping; insert another value to observe ID reuse.
+The reading order is **features → demo → interactive example → algorithm → implementations → C++ comparison → reference**. The identity visualizer uses the actual JavaScript reference container. Click a live entry to watch a tail swap repair the inverse mapping; insert another value to observe ID reuse.
 
 ## What the container guarantees
 
@@ -101,4 +103,4 @@ Browser support still determines available CPU/GPU paths. A secure origin enable
 
 ## Credit and license
 
-Inspired by Pezzza's Work, [The magic container](https://www.youtube.com/watch?v=L4xOCvELWlU). This is an independent educational implementation. The original media is linked, not redistributed. Source lineage is in [docs/PROVENANCE.md](docs/PROVENANCE.md); technical references are in [docs/SOURCES.md](docs/SOURCES.md). Original project code and explanatory material are MIT-licensed; external works retain their own rights.
+Based on the mechanism presented in Pezzza's Work, [The magic container](https://www.youtube.com/watch?v=L4xOCvELWlU). The author's [StableIndexVector](https://github.com/johnBuffer/StableIndexVector) includes dynamic growth and validity-aware handles. The 20 serial ports here are independent, fixed-capacity examples with reusable integer IDs; they are not full ports of that library. The original media is linked, not redistributed. Source lineage is in [docs/PROVENANCE.md](docs/PROVENANCE.md); technical references are in [docs/SOURCES.md](docs/SOURCES.md). Original project code and explanatory material are MIT-licensed; external works retain their own rights.

@@ -1,6 +1,6 @@
 {
   "ok": true,
-  "checks": 205,
+  "checks": 208,
   "errors": [],
   "scope": "HTML anchors/relative links, unique IDs, JavaScript parse checks, 20 exact embedded serial ports and 60 exact integration recipes."
 }
